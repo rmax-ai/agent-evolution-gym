@@ -12,7 +12,7 @@ Status: **partial** (`token_cap`)
 | F | 20 | 5 | 0.25 | 0 | 0.0 | 5 / 0 | 2853.6 / 366.8 | 3580.0 / 489.0 | 215.0700473091565 / 573392 prompt / 8101 completion | priced: false |
 
 Codex CLI invocations: 25; scored attempts: 25; tokens reported: 2548605; wall: 890.393s.
-Stopped on token_cap after 25 attempts; consumed 2,548,605 against a hard cap of 2,500,000; the attempt-boundary fence permitted a bounded one-attempt overshoot of 48,605 tokens (1.94%).
+Stopped on token_cap after 25 attempts; consumed 2,548,605 against a soft budget of 2,500,000. The budget is checked before each attempt starts and after each attempt ends, so it cannot prevent the attempt already in flight from crossing: the observed overshoot was 48,605 tokens (1.94%), and no bound on overshoot is guaranteed. Observed per-attempt cost ranged 53,761-155,774 tokens (1.53x the 101,945 mean used as the reservation).
 D-C remains undetermined at this partial coverage.
 Credential isolation probe passed: `True`.
 Primary D-C and secondary contrasts are shown in `results.json`; no winner claim is made.

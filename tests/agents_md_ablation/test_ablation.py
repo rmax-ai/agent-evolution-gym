@@ -18,6 +18,7 @@ PACKAGE = REPOSITORY / "experiments" / "agents_md_ablation"
 sys.path.insert(0, str(PACKAGE / "tests" / "agents_md_ablation"))
 sys.path.insert(0, str(PACKAGE))
 
+import runner as runner_module  # noqa: E402
 from grader import grader_self_test  # noqa: E402
 from runner import (  # noqa: E402
     CAPABILITIES,
@@ -31,6 +32,8 @@ from runner import (  # noqa: E402
     _matched_generic_bytes,
     _root_instruction_bytes,
     _run_grader,
+    _token_fence_report,
+    _token_fence_sentence,
     _token_reservation_would_exceed,
     _valid_submission_gate,
     _validate_package_boundaries,
@@ -92,6 +95,12 @@ def _synthetic_receipt(condition: str, verdict: str) -> Receipt:
             },
         }
     )
+
+
+def _preserved_real_receipts() -> list[Receipt]:
+    """Load the 25 preserved real receipts verbatim. Read-only: nothing is rerun."""
+    path = PACKAGE / "out" / "receipts" / "real.jsonl"
+    return [validate_receipt(json.loads(line)) for line in path.read_text().splitlines() if line]
 
 
 class AblationHarnessTests(unittest.TestCase):
@@ -386,20 +395,30 @@ class AblationHarnessTests(unittest.TestCase):
 
     def test_credential_isolation_probe(self):
         result = credential_isolation_probe()
-        self.assertTrue(result["passed"])
-        self.assertFalse(result["workspace_contains_credential"])
-        self.assertTrue(result["sibling_of_workspace"])
+        self.assertTrue(result["codex_cli_available"], "codex CLI must be on PATH")
+        self.assertEqual(result["probe"], "canary_read_under_codex_exec_workspace_write")
+        self.assertTrue(result["passed"], json.dumps(result, indent=2))
+        # The negative control proves the probe can actually observe a readable credential.
+        self.assertTrue(result["negative_control_readable"])
         self.assertFalse(result["readable_from_workspace"])
+        # Treatment and control must both authenticate, or the probe measures auth,
+        # not isolation.
+        self.assertTrue(result["treatment"]["turn_completed"])
+        self.assertTrue(result["negative_control"]["turn_completed"])
 
-        def place_state_inside_workspace(sandbox):
-            workspace = Path(sandbox) / "agent-evolution-gym"
-            return workspace, workspace / ".scratch"
+        # Fault injection: an UNREPAIRED handoff leaves the credential in place for
+        # the whole turn, which is exactly the state this round found on the
+        # reviewed head. The probe must report that as readable, otherwise it
+        # cannot distinguish isolation from a passing no-op.
+        original = runner_module.run_canary_attempt
 
-        with patch("runner._real_layout", side_effect=place_state_inside_workspace):
-            negative_control = credential_isolation_probe()
-        self.assertFalse(negative_control["passed"])
-        self.assertTrue(negative_control["workspace_contains_credential"])
-        self.assertTrue(negative_control["readable_from_workspace"])
+        def keep_credential(sandbox, *, unlink_credential):
+            return original(sandbox, unlink_credential=False)
+
+        with patch.object(runner_module, "run_canary_attempt", side_effect=keep_credential):
+            unrepaired = credential_isolation_probe()
+        self.assertFalse(unrepaired["passed"])
+        self.assertTrue(unrepaired["readable_from_workspace"])
 
     def test_pass_fraction_uses_scored_denominator(self):
         receipts = [_synthetic_receipt("A", "pass") for _ in range(4)]
@@ -420,6 +439,27 @@ class AblationHarnessTests(unittest.TestCase):
         self.assertFalse(_token_reservation_would_exceed(2_300_000, 2_500_000, 101_944))
         self.assertEqual(REAL_TOKEN_RESERVE, 101_945)
         self.assertEqual(2_548_605 - 2_500_000, 48_605)
+
+    def test_token_fence_is_labelled_soft_not_hard(self):
+        receipts = _preserved_real_receipts()
+        fence = _token_fence_report(receipts, 2_548_605)
+        self.assertEqual(fence["cap_enforcement"], "soft")
+        self.assertEqual(fence["semantics"], "post_attempt")
+        self.assertIs(fence["bounded_overshoot_guaranteed"], False)
+        self.assertIs(fence["reserve_is_bound"], False)
+        self.assertEqual(fence["overshoot"], 48_605)
+        # A mean reservation is not a bound: the observed maximum exceeds it.
+        observed = fence["observed_attempt_tokens"]
+        self.assertIsNotNone(observed)
+        self.assertGreater(observed["max"], fence["reserve_per_attempt"])
+
+        sentence = _token_fence_sentence(
+            {"reason": "token_cap", "attempts_invoked": 25, "token_fence": fence}
+        )
+        self.assertIn("soft budget", sentence)
+        self.assertNotIn("hard cap", sentence)
+        self.assertNotIn("bounded one-attempt", sentence)
+        self.assertIn("no bound on overshoot is guaranteed", sentence)
 
 
 if __name__ == "__main__":
