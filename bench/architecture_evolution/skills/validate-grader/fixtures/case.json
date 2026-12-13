@@ -1,0 +1,11 @@
+{
+  "expected": {
+    "alternative_query_plan": "pass",
+    "duplicate_side_effect": "fail"
+  },
+  "input": {
+    "alternative_query_plan": "pass",
+    "duplicate_side_effect": "fail"
+  },
+  "skill": "validate-grader"
+}

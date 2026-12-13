@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "budget": {
+      "type": "object"
+    },
+    "capability_catalog": {
+      "type": "object"
+    },
+    "revision": {
+      "type": "object"
+    },
+    "ticket": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "ticket",
+    "revision",
+    "capability_catalog",
+    "budget"
+  ],
+  "title": "locate-change input",
+  "type": "object"
+}

@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "expected_ledger_effects": 1,
+    "expected_receipt_stable": true,
+    "fault": "timeout after refund commit",
+    "retry": true
+  },
+  "input": {
+    "expected_ledger_effects": 1,
+    "expected_receipt_stable": true,
+    "fault": "timeout after refund commit",
+    "retry": true
+  },
+  "skill": "compose-capabilities"
+}

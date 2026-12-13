@@ -1,0 +1,1808 @@
+{
+  "blocks": 10,
+  "frozen": true,
+  "tasks": [
+    {
+      "behavior": "Adjacent reservations [10,11) and [11,12) must both succeed. Reject a one-minute overlap and preserve previous cancellation semantics.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-adjacent-reservations",
+      "mutants": [
+        "m-t-adjacent-reservations-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-adjacent-reservations",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Add a late-return fee capped by the deposit. Historical closed rentals keep original totals. Price preview and final ledger must agree after retry.",
+      "block": 1,
+      "capability_tags": [
+        "pricing"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-late-return-fee",
+      "mutants": [
+        "m-t-late-return-fee-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-late-return-fee",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 1, item 3.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b01-local-feature-03",
+      "mutants": [
+        "m-t-b01-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 1, item 4.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b01-local-feature-04",
+      "mutants": [
+        "m-t-b01-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 1, item 1.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b01-bug-repair-01",
+      "mutants": [
+        "m-t-b01-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 1, item 2.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b01-bug-repair-02",
+      "mutants": [
+        "m-t-b01-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 1, item 1.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b01-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b01-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Migrate legacy refunds without an idempotency key. A second migration changes zero rows. Replay after a simulated crash emits no second credit.",
+      "block": 1,
+      "capability_tags": [
+        "refunds"
+      ],
+      "category": "migration",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-legacy-refund-migration",
+      "mutants": [
+        "m-t-legacy-refund-migration-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-legacy-refund-migration",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 1, item 1.",
+      "block": 1,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b01-integration-change-01",
+      "mutants": [
+        "m-t-b01-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 1, item 1.",
+      "block": 1,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b01-performance-dependency-01",
+      "mutants": [
+        "m-t-b01-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b01-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 2, item 1.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b02-local-feature-01",
+      "mutants": [
+        "m-t-b02-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 2, item 2.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b02-local-feature-02",
+      "mutants": [
+        "m-t-b02-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 2, item 3.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b02-local-feature-03",
+      "mutants": [
+        "m-t-b02-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 2, item 4.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b02-local-feature-04",
+      "mutants": [
+        "m-t-b02-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 2, item 1.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b02-bug-repair-01",
+      "mutants": [
+        "m-t-b02-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 2, item 2.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b02-bug-repair-02",
+      "mutants": [
+        "m-t-b02-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 2, item 1.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b02-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b02-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 2, item 1.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b02-migration-01",
+      "mutants": [
+        "m-t-b02-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 2, item 1.",
+      "block": 2,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b02-integration-change-01",
+      "mutants": [
+        "m-t-b02-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 2, item 1.",
+      "block": 2,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b02-performance-dependency-01",
+      "mutants": [
+        "m-t-b02-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b02-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 3, item 1.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b03-local-feature-01",
+      "mutants": [
+        "m-t-b03-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 3, item 2.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b03-local-feature-02",
+      "mutants": [
+        "m-t-b03-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 3, item 3.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b03-local-feature-03",
+      "mutants": [
+        "m-t-b03-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 3, item 4.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b03-local-feature-04",
+      "mutants": [
+        "m-t-b03-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 3, item 1.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b03-bug-repair-01",
+      "mutants": [
+        "m-t-b03-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 3, item 2.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b03-bug-repair-02",
+      "mutants": [
+        "m-t-b03-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 3, item 1.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b03-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b03-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 3, item 1.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b03-migration-01",
+      "mutants": [
+        "m-t-b03-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 3, item 1.",
+      "block": 3,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b03-integration-change-01",
+      "mutants": [
+        "m-t-b03-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 3, item 1.",
+      "block": 3,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b03-performance-dependency-01",
+      "mutants": [
+        "m-t-b03-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b03-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 4, item 1.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b04-local-feature-01",
+      "mutants": [
+        "m-t-b04-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 4, item 2.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b04-local-feature-02",
+      "mutants": [
+        "m-t-b04-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 4, item 3.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b04-local-feature-03",
+      "mutants": [
+        "m-t-b04-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 4, item 4.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b04-local-feature-04",
+      "mutants": [
+        "m-t-b04-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 4, item 1.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b04-bug-repair-01",
+      "mutants": [
+        "m-t-b04-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 4, item 2.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b04-bug-repair-02",
+      "mutants": [
+        "m-t-b04-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 4, item 1.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b04-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b04-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 4, item 1.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b04-migration-01",
+      "mutants": [
+        "m-t-b04-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 4, item 1.",
+      "block": 4,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b04-integration-change-01",
+      "mutants": [
+        "m-t-b04-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 4, item 1.",
+      "block": 4,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b04-performance-dependency-01",
+      "mutants": [
+        "m-t-b04-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b04-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 5, item 1.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b05-local-feature-01",
+      "mutants": [
+        "m-t-b05-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 5, item 2.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b05-local-feature-02",
+      "mutants": [
+        "m-t-b05-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 5, item 3.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b05-local-feature-03",
+      "mutants": [
+        "m-t-b05-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 5, item 4.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b05-local-feature-04",
+      "mutants": [
+        "m-t-b05-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 5, item 1.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b05-bug-repair-01",
+      "mutants": [
+        "m-t-b05-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 5, item 2.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b05-bug-repair-02",
+      "mutants": [
+        "m-t-b05-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 5, item 1.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b05-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b05-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 5, item 1.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b05-migration-01",
+      "mutants": [
+        "m-t-b05-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 5, item 1.",
+      "block": 5,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b05-integration-change-01",
+      "mutants": [
+        "m-t-b05-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 5, item 1.",
+      "block": 5,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b05-performance-dependency-01",
+      "mutants": [
+        "m-t-b05-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b05-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 6, item 1.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b06-local-feature-01",
+      "mutants": [
+        "m-t-b06-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 6, item 2.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b06-local-feature-02",
+      "mutants": [
+        "m-t-b06-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 6, item 3.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b06-local-feature-03",
+      "mutants": [
+        "m-t-b06-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 6, item 4.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b06-local-feature-04",
+      "mutants": [
+        "m-t-b06-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 6, item 1.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b06-bug-repair-01",
+      "mutants": [
+        "m-t-b06-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 6, item 2.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b06-bug-repair-02",
+      "mutants": [
+        "m-t-b06-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 6, item 1.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b06-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b06-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 6, item 1.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b06-migration-01",
+      "mutants": [
+        "m-t-b06-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 6, item 1.",
+      "block": 6,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b06-integration-change-01",
+      "mutants": [
+        "m-t-b06-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 6, item 1.",
+      "block": 6,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b06-performance-dependency-01",
+      "mutants": [
+        "m-t-b06-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b06-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 7, item 1.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b07-local-feature-01",
+      "mutants": [
+        "m-t-b07-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 7, item 2.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b07-local-feature-02",
+      "mutants": [
+        "m-t-b07-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 7, item 3.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b07-local-feature-03",
+      "mutants": [
+        "m-t-b07-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 7, item 4.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b07-local-feature-04",
+      "mutants": [
+        "m-t-b07-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 7, item 1.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b07-bug-repair-01",
+      "mutants": [
+        "m-t-b07-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 7, item 2.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b07-bug-repair-02",
+      "mutants": [
+        "m-t-b07-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 7, item 1.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b07-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b07-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 7, item 1.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b07-migration-01",
+      "mutants": [
+        "m-t-b07-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 7, item 1.",
+      "block": 7,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b07-integration-change-01",
+      "mutants": [
+        "m-t-b07-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 7, item 1.",
+      "block": 7,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b07-performance-dependency-01",
+      "mutants": [
+        "m-t-b07-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b07-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 8, item 1.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "boundary",
+      "id": "t-b08-local-feature-01",
+      "mutants": [
+        "m-t-b08-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 8, item 2.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b08-local-feature-02",
+      "mutants": [
+        "m-t-b08-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 8, item 3.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b08-local-feature-03",
+      "mutants": [
+        "m-t-b08-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 8, item 4.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b08-local-feature-04",
+      "mutants": [
+        "m-t-b08-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 8, item 1.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b08-bug-repair-01",
+      "mutants": [
+        "m-t-b08-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 8, item 2.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b08-bug-repair-02",
+      "mutants": [
+        "m-t-b08-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 8, item 1.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b08-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b08-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 8, item 1.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b08-migration-01",
+      "mutants": [
+        "m-t-b08-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 8, item 1.",
+      "block": 8,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b08-integration-change-01",
+      "mutants": [
+        "m-t-b08-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 8, item 1.",
+      "block": 8,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b08-performance-dependency-01",
+      "mutants": [
+        "m-t-b08-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b08-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 9, item 1.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "conflicting",
+      "id": "t-b09-local-feature-01",
+      "mutants": [
+        "m-t-b09-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 9, item 2.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b09-local-feature-02",
+      "mutants": [
+        "m-t-b09-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 9, item 3.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b09-local-feature-03",
+      "mutants": [
+        "m-t-b09-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 9, item 4.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b09-local-feature-04",
+      "mutants": [
+        "m-t-b09-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 9, item 1.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b09-bug-repair-01",
+      "mutants": [
+        "m-t-b09-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 9, item 2.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b09-bug-repair-02",
+      "mutants": [
+        "m-t-b09-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 9, item 1.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b09-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b09-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 9, item 1.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b09-migration-01",
+      "mutants": [
+        "m-t-b09-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 9, item 1.",
+      "block": 9,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b09-integration-change-01",
+      "mutants": [
+        "m-t-b09-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 9, item 1.",
+      "block": 9,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b09-performance-dependency-01",
+      "mutants": [
+        "m-t-b09-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b09-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 10, item 1.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "historical",
+      "id": "t-b10-local-feature-01",
+      "mutants": [
+        "m-t-b10-local-feature-01-plausible"
+      ],
+      "position_in_block": 1,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-local-feature-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 10, item 2.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "low",
+      "fixture_family": "ordinary",
+      "id": "t-b10-local-feature-02",
+      "mutants": [
+        "m-t-b10-local-feature-02-plausible"
+      ],
+      "position_in_block": 2,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-local-feature-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 10, item 3.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "medium",
+      "fixture_family": "boundary",
+      "id": "t-b10-local-feature-03",
+      "mutants": [
+        "m-t-b10-local-feature-03-plausible"
+      ],
+      "position_in_block": 3,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-local-feature-03",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen local feature behavior for block 10, item 4.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "local_feature",
+      "difficulty": "high",
+      "fixture_family": "conflicting",
+      "id": "t-b10-local-feature-04",
+      "mutants": [
+        "m-t-b10-local-feature-04-plausible"
+      ],
+      "position_in_block": 4,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-local-feature-04",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 10, item 1.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "low",
+      "fixture_family": "historical",
+      "id": "t-b10-bug-repair-01",
+      "mutants": [
+        "m-t-b10-bug-repair-01-plausible"
+      ],
+      "position_in_block": 5,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-bug-repair-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen bug repair behavior for block 10, item 2.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "bug_repair",
+      "difficulty": "medium",
+      "fixture_family": "ordinary",
+      "id": "t-b10-bug-repair-02",
+      "mutants": [
+        "m-t-b10-bug-repair-02-plausible"
+      ],
+      "position_in_block": 6,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-bug-repair-02",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen cross cutting invariant behavior for block 10, item 1.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "cross_cutting_invariant",
+      "difficulty": "high",
+      "fixture_family": "boundary",
+      "id": "t-b10-cross-cutting-invariant-01",
+      "mutants": [
+        "m-t-b10-cross-cutting-invariant-01-plausible"
+      ],
+      "position_in_block": 7,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-cross-cutting-invariant-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen migration behavior for block 10, item 1.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "migration",
+      "difficulty": "low",
+      "fixture_family": "conflicting",
+      "id": "t-b10-migration-01",
+      "mutants": [
+        "m-t-b10-migration-01-plausible"
+      ],
+      "position_in_block": 8,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-migration-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen integration change behavior for block 10, item 1.",
+      "block": 10,
+      "capability_tags": [
+        "reservations"
+      ],
+      "category": "integration_change",
+      "difficulty": "medium",
+      "fixture_family": "historical",
+      "id": "t-b10-integration-change-01",
+      "mutants": [
+        "m-t-b10-integration-change-01-plausible"
+      ],
+      "position_in_block": 9,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-integration-change-01",
+      "seed_stream": "worker-outcome"
+    },
+    {
+      "behavior": "Implement frozen performance dependency behavior for block 10, item 1.",
+      "block": 10,
+      "capability_tags": [
+        "catalog"
+      ],
+      "category": "performance_dependency",
+      "difficulty": "high",
+      "fixture_family": "ordinary",
+      "id": "t-b10-performance-dependency-01",
+      "mutants": [
+        "m-t-b10-performance-dependency-01-plausible"
+      ],
+      "position_in_block": 10,
+      "prerequisites": [],
+      "reference_patch": "fixtures/reference_patches.jsonl#t-b10-performance-dependency-01",
+      "seed_stream": "worker-outcome"
+    }
+  ],
+  "tasks_per_block": 10,
+  "version": 1
+}

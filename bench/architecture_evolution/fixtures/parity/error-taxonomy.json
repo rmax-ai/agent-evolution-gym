@@ -1,0 +1,39 @@
+{
+  "arm_outputs": {
+    "A": {
+      "overlap": {
+        "error_code": "booking.overlap",
+        "http_status": 409
+      }
+    },
+    "B": {
+      "overlap": {
+        "error_code": "booking.overlap",
+        "http_status": 409
+      }
+    },
+    "C": {
+      "overlap": {
+        "error_code": "booking.overlap",
+        "http_status": 409
+      }
+    },
+    "D": {
+      "overlap": {
+        "error_code": "booking.overlap",
+        "http_status": 409
+      }
+    },
+    "E": {
+      "overlap": {
+        "error_code": "booking.overlap",
+        "http_status": 409
+      }
+    }
+  },
+  "dimensions": [
+    "HTTP status",
+    "error code"
+  ],
+  "fixture_id": "error-taxonomy"
+}

@@ -1,0 +1,4 @@
+{"deposit_minor": 5000, "end": 12, "family": "ordinary", "paid_minor": 12000, "start": 10, "status": "confirmed", "unit": "drill-1"}
+{"adjacent_end": 12, "adjacent_start": 11, "deposit_minor": 1000, "end": 11, "family": "boundary", "paid_minor": 2500, "start": 10, "status": "confirmed", "unit": "saw-1"}
+{"deposit_minor": 3000, "end": 12, "family": "conflicting", "overlap_end": 13, "overlap_start": 11, "paid_minor": 9000, "start": 10, "status": "confirmed", "unit": "lift-1"}
+{"deposit_minor": 1000, "end": 2, "family": "historical", "original_total_minor": 4200, "paid_minor": 4200, "start": 1, "status": "closed", "unit": "drill-2"}

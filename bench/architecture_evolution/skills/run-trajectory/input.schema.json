@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "budget": {
+      "type": "object"
+    },
+    "pinned_revisions": {
+      "type": "object"
+    },
+    "plan": {
+      "type": "object"
+    },
+    "seed": {
+      "type": "object"
+    },
+    "ticket_ids": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "plan",
+    "pinned_revisions",
+    "ticket_ids",
+    "budget",
+    "seed"
+  ],
+  "title": "run-trajectory input",
+  "type": "object"
+}

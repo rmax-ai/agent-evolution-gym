@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "expected_state_transitions": 1,
+    "expected_terminal_receipts": 1,
+    "interrupt_after_grade": true
+  },
+  "input": {
+    "expected_state_transitions": 1,
+    "expected_terminal_receipts": 1,
+    "interrupt_after_grade": true
+  },
+  "skill": "run-trajectory"
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "active_versions": {
+      "type": "object"
+    },
+    "reference_implementations": {
+      "type": "object"
+    },
+    "requirements": {
+      "type": "object"
+    },
+    "seeded_mutants": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "requirements",
+    "active_versions",
+    "reference_implementations",
+    "seeded_mutants"
+  ],
+  "title": "validate-grader input",
+  "type": "object"
+}

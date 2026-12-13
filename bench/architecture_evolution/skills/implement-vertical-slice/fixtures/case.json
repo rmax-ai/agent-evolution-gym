@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "behavior": "adjacent bookings succeed and one-minute overlap fails",
+    "expected_adjacent": true,
+    "expected_overlap_error": "booking.overlap",
+    "foreign_write": false
+  },
+  "input": {
+    "behavior": "adjacent bookings succeed and one-minute overlap fails",
+    "expected_adjacent": true,
+    "expected_overlap_error": "booking.overlap",
+    "foreign_write": false
+  },
+  "skill": "implement-vertical-slice"
+}

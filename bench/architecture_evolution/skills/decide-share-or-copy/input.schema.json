@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "history": {
+      "type": "object"
+    },
+    "implementations": {
+      "type": "object"
+    },
+    "invariant_owner": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "implementations",
+    "history",
+    "invariant_owner"
+  ],
+  "title": "decide-share-or-copy input",
+  "type": "object"
+}

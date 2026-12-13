@@ -1,0 +1,5 @@
+{
+  "arm": "D",
+  "structure": "Same initial source as C",
+  "treatment_check": "CI rejects private cross-imports, cycles and foreign writes"
+}

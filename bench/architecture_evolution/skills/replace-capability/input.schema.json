@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "allowed_paths": {
+      "type": "object"
+    },
+    "contract": {
+      "type": "object"
+    },
+    "historical_fixtures": {
+      "type": "object"
+    },
+    "migration": {
+      "type": "object"
+    },
+    "rollback_constraints": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "contract",
+    "allowed_paths",
+    "historical_fixtures",
+    "migration",
+    "rollback_constraints"
+  ],
+  "title": "replace-capability input",
+  "type": "object"
+}

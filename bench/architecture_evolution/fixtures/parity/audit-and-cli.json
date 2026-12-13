@@ -1,0 +1,44 @@
+{
+  "arm_outputs": {
+    "A": {
+      "cli_format": "json-v1",
+      "event_order": [
+        "reservation.confirmed",
+        "refund.credited"
+      ]
+    },
+    "B": {
+      "cli_format": "json-v1",
+      "event_order": [
+        "reservation.confirmed",
+        "refund.credited"
+      ]
+    },
+    "C": {
+      "cli_format": "json-v1",
+      "event_order": [
+        "reservation.confirmed",
+        "refund.credited"
+      ]
+    },
+    "D": {
+      "cli_format": "json-v1",
+      "event_order": [
+        "reservation.confirmed",
+        "refund.credited"
+      ]
+    },
+    "E": {
+      "cli_format": "json-v1",
+      "event_order": [
+        "reservation.confirmed",
+        "refund.credited"
+      ]
+    }
+  },
+  "dimensions": [
+    "audit event ordering",
+    "CLI public output format"
+  ],
+  "fixture_id": "audit-and-cli"
+}

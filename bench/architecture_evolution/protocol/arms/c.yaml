@@ -1,0 +1,5 @@
+{
+  "arm": "C",
+  "structure": "Capability packages with colocated handlers, storage and tests",
+  "treatment_check": "Public interfaces documented, no slice gate"
+}

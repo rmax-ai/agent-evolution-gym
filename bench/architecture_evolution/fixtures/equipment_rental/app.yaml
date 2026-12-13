@@ -1,0 +1,33 @@
+{
+  "adapters": [
+    "HTTP",
+    "CLI"
+  ],
+  "capabilities": [
+    "catalog",
+    "reservations",
+    "pricing",
+    "handover",
+    "returns",
+    "refunds",
+    "audit"
+  ],
+  "clock": "deterministic UTC clock",
+  "error_codes": [
+    "booking.overlap",
+    "payment.refund_limit",
+    "idempotency.conflict",
+    "input.invalid",
+    "migration.stale"
+  ],
+  "invariants": [
+    "no overlapping confirmed bookings for one unit",
+    "refunds do not exceed collected payment",
+    "one ledger effect per idempotency key",
+    "stable replay results for same inputs"
+  ],
+  "money": "decimal input, integer minor-unit storage",
+  "runtime": "Python 3.12+",
+  "service": "synthetic-equipment-rental",
+  "storage": "SQLite"
+}

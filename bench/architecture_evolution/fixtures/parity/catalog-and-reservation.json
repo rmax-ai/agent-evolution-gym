@@ -1,0 +1,64 @@
+{
+  "arm_outputs": {
+    "A": {
+      "error": {
+        "code": "booking.overlap",
+        "status": 409
+      },
+      "request_format": "json-v1",
+      "response": {
+        "booking_id": "b-1",
+        "status": "confirmed"
+      }
+    },
+    "B": {
+      "error": {
+        "code": "booking.overlap",
+        "status": 409
+      },
+      "request_format": "json-v1",
+      "response": {
+        "booking_id": "b-1",
+        "status": "confirmed"
+      }
+    },
+    "C": {
+      "error": {
+        "code": "booking.overlap",
+        "status": 409
+      },
+      "request_format": "json-v1",
+      "response": {
+        "booking_id": "b-1",
+        "status": "confirmed"
+      }
+    },
+    "D": {
+      "error": {
+        "code": "booking.overlap",
+        "status": 409
+      },
+      "request_format": "json-v1",
+      "response": {
+        "booking_id": "b-1",
+        "status": "confirmed"
+      }
+    },
+    "E": {
+      "error": {
+        "code": "booking.overlap",
+        "status": 409
+      },
+      "request_format": "json-v1",
+      "response": {
+        "booking_id": "b-1",
+        "status": "confirmed"
+      }
+    }
+  },
+  "dimensions": [
+    "JSON field names",
+    "reservation date formats"
+  ],
+  "fixture_id": "catalog-and-reservation"
+}
