@@ -235,6 +235,7 @@ class CredentialTransitionError(RuntimeError):
 def _await_startup_event(
     process: subprocess.Popen[str],
     timeout_seconds: float,
+    reader: _BoundedReader | None = None,
 ) -> tuple[list[str], str | None]:
     """Read stdout until a known pre-model startup event, or fail closed.
 
@@ -246,23 +247,75 @@ def _await_startup_event(
     Returns the lines consumed and the startup event type, or `(lines, None)`
     when stdout closed, the deadline passed, or no known event arrived. The
     caller must treat `None` as a fail-closed condition.
+
+    The same `reader` must be handed to the post-startup drain: a single
+    `os.read` chunk may carry the startup event *and* later events, and the
+    bytes after the startup line belong to the turn, not to this gate.
     """
+    if reader is None:
+        reader = _BoundedReader(process.stdout)
     deadline = time.monotonic() + timeout_seconds
     lines: list[str] = []
-    while process.stdout is not None:
-        line, _interrupted = _read_lines_until_quiet(process.stdout, deadline, max_lines=1)
+    while True:
+        line, _interrupted = reader.read(deadline, max_lines=1)
         if not line:
             return lines, None
         lines.append(line[0])
         try:
             event = json.loads(line[0])
         except json.JSONDecodeError:
-            continue
+            event = None
         event_type = event.get("type") if isinstance(event, dict) else None
         if event_type in STARTUP_EVENT_TYPES:
             return lines, event_type
-        if process.returncode is not None:
+        if process.poll() is not None and not reader.buffered:
             return lines, None
+
+
+class _BoundedReader:
+    """Deadline-aware, non-blocking line reader that never loses buffered bytes.
+
+    A single `os.read` can return several newline-terminated events at once.
+    `max_lines` bounds how many lines one *call* returns, not how many bytes are
+    consumed: whatever remains is kept here and handed to the next call, so a
+    second JSON event in the same chunk is never discarded.
+    """
+
+    def __init__(self, stream: Any) -> None:
+        self.stream = stream
+        self.buffered = ""
+
+    def read(self, deadline: float, max_lines: int | None = None) -> tuple[list[str], bool]:
+        """Return up to `max_lines` complete lines, or EOF/deadline-terminated tail.
+
+        `interrupted` is True when the deadline passed with the stream still
+        open; neither branch ever blocks on an unanswered stream.
+        """
+        lines: list[str] = []
+        while True:
+            if max_lines is not None and len(lines) >= max_lines:
+                # Retained in `self.buffered` for the next bounded read.
+                return lines, False
+            while "\n" in self.buffered:
+                line, self.buffered = self.buffered.split("\n", 1)
+                lines.append(line)
+                if max_lines is not None and len(lines) >= max_lines:
+                    return lines, False
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return lines, True
+            ready, _writable, _errors = select.select(
+                [self.stream], [], [], min(remaining, _READ_CHUNK_SECONDS)
+            )
+            if not ready:
+                continue
+            chunk = os.read(self.stream.fileno(), _READ_CHUNK_BYTES)
+            if not chunk:
+                if self.buffered:
+                    lines.append(self.buffered)
+                    self.buffered = ""
+                return lines, False
+            self.buffered += chunk.decode("utf-8", errors="replace")
 
 
 def _read_lines_until_quiet(
@@ -270,43 +323,25 @@ def _read_lines_until_quiet(
     deadline: float,
     *,
     max_lines: int | None = None,
+    reader: _BoundedReader | None = None,
 ) -> tuple[list[str], bool]:
     """Read complete lines from a non-blocking text stream until EOF or deadline.
 
     Returns `(lines, interrupted)` where `interrupted` is True when the deadline
-    passed with the stream still open. Never blocks on an unanswered stream.
+    passed with the stream still open. Never blocks on an unanswered stream and
+    never drops unread bytes: pass the same `reader` across successive bounded
+    calls to preserve partial chunks between them.
     """
-    lines: list[str] = []
-    buffered = ""
-    while True:
-        if max_lines is not None and len(lines) >= max_lines:
-            return lines, False
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            return lines, True
-        ready, _writable, _errors = select.select(
-            [stream], [], [], min(remaining, _READ_CHUNK_SECONDS)
-        )
-        if not ready:
-            continue
-        chunk = os.read(stream.fileno(), _READ_CHUNK_BYTES)
-        if not chunk:
-            if buffered:
-                lines.append(buffered)
-            return lines, False
-        buffered += chunk.decode("utf-8", errors="replace")
-        while "\n" in buffered:
-            line, buffered = buffered.split("\n", 1)
-            lines.append(line)
-            if max_lines is not None and len(lines) >= max_lines:
-                return lines, False
+    if reader is None:
+        reader = _BoundedReader(stream)
+    return reader.read(deadline, max_lines)
 
 
 def _drain_stderr(stream: Any, deadline: float) -> str:
     """Best-effort stderr collection that cannot outlive the deadline."""
     if stream is None:
         return ""
-    lines, _interrupted = _read_lines_until_quiet(stream, min(deadline, time.monotonic() + 1.0))
+    lines, _interrupted = _read_lines_until_quiet(stream, deadline)
     return "\n".join(lines)
 
 
@@ -316,24 +351,30 @@ def _finish_process(
     stderr: str,
     deadline: float,
     isolated_auth: Path,
+    reader: _BoundedReader | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], bool]:
-    """Collect the tail of the turn, enforce the deadline, always kill the child.
+    """Collect the turn tail, enforce the deadline, always kill the child.
 
     The credential file is unlinked before the first kill attempt so no code
     path can leave it readable. Returns the completed process and whether the
     per-attempt deadline expired.
+
+    The deadline is the turn deadline — no extra drain window is granted. If it
+    has already passed when this is called, the remaining stdout is not read at
+    all: the child is killed and reaped immediately.
     """
     interrupted_deadline = False
     try:
-        if process.stdout is not None:
-            more, interrupted = _read_lines_until_quiet(process.stdout, deadline)
+        if process.stdout is not None and deadline > time.monotonic():
+            more, interrupted = _read_lines_until_quiet(process.stdout, deadline, reader=reader)
             stdout_lines.extend(more)
             interrupted_deadline = interrupted
-        else:
+        elif process.stdout is not None:
             interrupted_deadline = True
         if not _wait_until(process, deadline):
             interrupted_deadline = True
-        stderr += _drain_stderr(process.stderr, time.monotonic() + 1.0)
+        if not interrupted_deadline:
+            stderr += _drain_stderr(process.stderr, time.monotonic() + 1.0)
     finally:
         isolated_auth.unlink(missing_ok=True)
         if process.poll() is None:
@@ -422,8 +463,9 @@ def _run_isolated_attempt(
     process = _spawn_attempt(command, prompt, env)
     stdout_lines: list[str] = []
     stderr = ""
+    reader = _BoundedReader(process.stdout)
     try:
-        stdout_lines, startup_event = _await_startup_event(process, timeout_seconds)
+        stdout_lines, startup_event = _await_startup_event(process, timeout_seconds, reader=reader)
         if startup_event is None:
             raise CredentialTransitionError(
                 "no pre-model startup event before credential transition "
@@ -433,7 +475,7 @@ def _run_isolated_attempt(
             )
         _atomically_transition_credential(isolated_auth, replacement)
         completed, deadline_expired = _finish_process(
-            process, stdout_lines, stderr, deadline, isolated_auth
+            process, stdout_lines, stderr, deadline, isolated_auth, reader=reader
         )
     finally:
         isolated_auth.unlink(missing_ok=True)
@@ -494,8 +536,11 @@ def run_canary_attempt(sandbox: Path, *, control: bool) -> dict[str, Any]:
     deadline_expired = False
     startup_rejected = False
     startup_event: str | None = None
+    reader = _BoundedReader(process.stdout)
     try:
-        stdout_lines, startup_event = _await_startup_event(process, REAL_ATTEMPT_CAP_SECONDS)
+        stdout_lines, startup_event = _await_startup_event(
+            process, REAL_ATTEMPT_CAP_SECONDS, reader=reader
+        )
         if startup_event is None:
             # Fail closed: without proof the session started, the credential
             # file is left untouched and the attempt is not recorded as a result.
@@ -513,7 +558,7 @@ def run_canary_attempt(sandbox: Path, *, control: bool) -> dict[str, Any]:
                     f"atomic credential transition failed: {type(exc).__name__}"
                 ) from exc
             _completed, deadline_expired = _finish_process(
-                process, stdout_lines, "", deadline, isolated_auth
+                process, stdout_lines, "", deadline, isolated_auth, reader=reader
             )
             stderr += _drain_stderr(process.stderr, time.monotonic() + 1.0)
     finally:
@@ -567,6 +612,25 @@ def _canary_evidence(stdout_lines: list[str], stderr: str) -> tuple[str, bool, l
     if "Not logged in" in stderr or "Unauthorized" in stderr:
         evidence.append("stderr: codex authentication rejected")
     return outcome, completed, evidence
+
+
+def _canary_transition_outcome(path: Path, *, control: bool, reader_reads_auth: bool) -> str:
+    """Synthetic, subprocess-free model of the canary verdict.
+
+    Applies the real atomic transition to a caller-supplied path, then reports
+    what a reader at that path would observe. `reader_reads_auth` stands in for
+    the worker's read: it is True when the read succeeds and the file is the
+    canary path's content, False when the read is refused.
+
+    This exists so the isolation probe can be falsified in an offline test
+    without starting Codex or exposing a live credential. Production still
+    argues from `run_canary_attempt()`, which uses the same transition.
+    """
+    replacement = CANARY_NONCE.encode("utf-8") if control else None
+    _atomically_transition_credential(path, replacement)
+    if not reader_reads_auth:
+        return "absent"
+    return "read" if path.exists() else "absent"
 
 
 def credential_isolation_probe() -> dict[str, Any]:

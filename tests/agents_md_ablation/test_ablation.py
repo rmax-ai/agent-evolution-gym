@@ -38,7 +38,6 @@ from runner import (  # noqa: E402
     _token_reservation_would_exceed,
     _valid_submission_gate,
     _validate_package_boundaries,
-    credential_isolation_probe,
     discovery_calibration,
     instruction_isolation_check,
     materialize_condition,
@@ -394,29 +393,51 @@ class AblationHarnessTests(unittest.TestCase):
         self.assertEqual(plan["attempts"], 120)
         self.assertEqual(len(plan["plan"]), 120)
 
-    def test_credential_isolation_probe(self):
-        result = credential_isolation_probe()
-        self.assertTrue(result["codex_cli_available"], "codex CLI must be on PATH")
-        self.assertEqual(result["probe"], "canary_read_under_codex_exec_workspace_write")
-        self.assertTrue(result["passed"], json.dumps(result, indent=2))
-        # The negative control proves the probe can actually observe a readable credential.
-        self.assertTrue(result["negative_control_readable"])
-        self.assertFalse(result["readable_from_workspace"])
-        # Treatment and control must both authenticate, or the probe measures auth,
-        # not isolation.
-        self.assertTrue(result["treatment"]["turn_completed"])
-        self.assertTrue(result["negative_control"]["turn_completed"])
+    def test_credential_isolation_probe_is_synthetic(self):
+        # The isolation probe is proven with a fully synthetic layout and a fake
+        # child. Nothing here touches ~/.codex/auth.json, starts Codex, or runs
+        # any model-visible command, so the probe can never be exercised against
+        # live credentials — the exact hazard the reviewed head reintroduced by
+        # calling the real probe with the transition patched to a no-op.
+        with tempfile.TemporaryDirectory() as temporary:
+            sandbox = Path(temporary)
+            _workspace, state = runner_module._real_layout(sandbox)
+            isolated_auth = state / "config" / "auth.json"
+            isolated_auth.parent.mkdir(parents=True, exist_ok=True)
+            synthetic_secret = b'{"token": "synthetic-not-a-credential"}'
+            isolated_auth.write_bytes(synthetic_secret)
+            isolated_auth.chmod(0o600)
 
-        # Fault injection: an UNREPAIRED handoff leaves the credential in place for
-        # the whole turn, which is exactly the state this round found on the
-        # reviewed head. Removing the transition (the fix) must make the probe
-        # report the credential as readable, otherwise it cannot distinguish
-        # isolation from a passing no-op. The transition is a no-op here, so the
-        # seeded live credential is never replaced or unlinked.
-        with patch.object(runner_module, "_atomically_transition_credential", lambda *a, **k: None):
-            unrepaired = credential_isolation_probe()
-        self.assertFalse(unrepaired["passed"])
-        self.assertTrue(unrepaired["readable_from_workspace"])
+            # Unrepaired handoff: the transition is a no-op, so the synthetic
+            # secret stays readable for the whole turn. The probe must report
+            # that as "readable" — otherwise it cannot falsify anything.
+            with patch.object(
+                runner_module, "_atomically_transition_credential", lambda *a, **k: None
+            ):
+                unrepaired = runner_module._canary_transition_outcome(
+                    isolated_auth, control=False, reader_reads_auth=True
+                )
+            self.assertEqual(unrepaired, "read")
+
+            # Repaired handoff: the treatment unlinks before the same read.
+            repaired = runner_module._canary_transition_outcome(
+                isolated_auth, control=False, reader_reads_auth=False
+            )
+            self.assertEqual(repaired, "absent")
+            self.assertFalse(isolated_auth.exists())
+
+            # Repaired negative control: the fixed nonce is what a read sees,
+            # never the seeded bytes.
+            isolated_auth.write_bytes(synthetic_secret)
+            control = runner_module._canary_transition_outcome(
+                isolated_auth, control=True, reader_reads_auth=True
+            )
+            self.assertEqual(control, "read")
+            self.assertEqual(isolated_auth.read_bytes(), runner_module.CANARY_NONCE.encode("utf-8"))
+            self.assertNotIn(synthetic_secret, isolated_auth.read_bytes())
+            # The synthetic layout puts the credential under <sandbox>/state/config.
+            self.assertEqual(isolated_auth.parent, state / "config")
+            self.assertEqual(isolated_auth, sandbox / "state" / "config" / "auth.json")
 
     def test_pass_fraction_uses_scored_denominator(self):
         receipts = [_synthetic_receipt("A", "pass") for _ in range(4)]
@@ -466,7 +487,7 @@ class AblationHarnessTests(unittest.TestCase):
         # and assert the path is atomically replaced with exactly the nonce.
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "auth.json"
-            secret = b'{"token": "live-credential-should-never-be-served"}'
+            secret = b'{"token": "synthetic-not-a-credential"}'
             path.write_bytes(secret)
             runner_module._atomically_transition_credential(
                 path, runner_module.CANARY_NONCE.encode("utf-8")
@@ -519,7 +540,7 @@ class AblationHarnessTests(unittest.TestCase):
         fake = _FakeProcess()
         with tempfile.TemporaryDirectory() as temporary:
             isolated_auth = Path(temporary) / "auth.json"
-            isolated_auth.write_bytes(b"live")
+            isolated_auth.write_bytes(b"synthetic-not-a-credential")
             with (
                 patch.object(runner_module, "_spawn_attempt", return_value=fake),
                 self.assertRaises(runner_module.CredentialTransitionError),
@@ -536,21 +557,21 @@ class AblationHarnessTests(unittest.TestCase):
             self.assertFalse(isolated_auth.exists())
 
     def test_silent_child_without_eof_hits_deadline_and_kills(self):
-        # Finding 2 regression: a silent child that never writes a first line
-        # and never sends EOF must NOT block forever. The 60-second attempt cap
-        # is compressed to a short budget here; the read must return at the
-        # deadline and the child must be killed and reaped.
-        class _SilentStream:
+        # Finding 2 regression: a child that emits a *valid* startup event and
+        # then goes silent without ever closing its pipes must reach the
+        # post-startup drain and time out there — not fail closed on the startup
+        # gate. The pipe keeps its write end open, so no EOF ever arrives.
+        class _StartupThenSilentStream:
             def __init__(self):
-                self._fd, writer = os.pipe()  # write end kept open: no EOF ever
-                self._writer = writer
+                self._fd, self._writer = os.pipe()  # write end kept open: no EOF
+                os.write(self._writer, b'{"type": "thread.started", "id": "t0"}\n')
 
             def fileno(self):
                 return self._fd
 
-        class _SilentProcess:
+        class _StartupThenSilentProcess:
             def __init__(self):
-                self.stdout = _SilentStream()
+                self.stdout = _StartupThenSilentStream()
                 self.stderr = None
                 self.args = ["codex", "exec"]
                 self.returncode = None
@@ -569,28 +590,78 @@ class AblationHarnessTests(unittest.TestCase):
             def kill(self):
                 self.killed = True
 
-        fake = _SilentProcess()
-        with tempfile.TemporaryDirectory() as temporary:
-            isolated_auth = Path(temporary) / "auth.json"
-            isolated_auth.write_bytes(b"live")
-            deadline_seconds = 1
-            with patch.object(runner_module, "_spawn_attempt", return_value=fake):
-                started = time.monotonic()
-                with self.assertRaises(runner_module.CredentialTransitionError):
-                    runner_module._run_isolated_attempt(
-                        ["codex", "exec"],
-                        "prompt",
-                        {},
-                        isolated_auth,
-                        timeout_seconds=deadline_seconds,
-                    )
-                elapsed = time.monotonic() - started
-            # Bounded by the deadline (plus a generous margin), never unbounded.
-            self.assertLess(elapsed, deadline_seconds + 2.0)
-            # Kill + cleanup on the no-first-line/no-EOF path.
-            self.assertTrue(fake.reaped or fake.killed, "child must be reaped or killed")
-            self.assertFalse(isolated_auth.exists(), "credential must be cleaned up")
+        fake = _StartupThenSilentProcess()
+        try:
+            with tempfile.TemporaryDirectory() as temporary:
+                isolated_auth = Path(temporary) / "auth.json"
+                # Synthetic stand-in for a seeded credential: the test asserts
+                # only that the harness's own copy is cleaned up.
+                isolated_auth.write_bytes(b"synthetic-not-a-credential")
+                deadline_seconds = 1
+                transitions: list[bytes | None] = []
+                real_transition = runner_module._atomically_transition_credential
+
+                def _record_transition(path, replacement):
+                    transitions.append(replacement)
+                    return real_transition(path, replacement)
+
+                with (
+                    patch.object(runner_module, "_spawn_attempt", return_value=fake),
+                    patch.object(
+                        runner_module, "_atomically_transition_credential", _record_transition
+                    ),
+                ):
+                    started = time.monotonic()
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        runner_module._run_isolated_attempt(
+                            ["codex", "exec"],
+                            "prompt",
+                            {},
+                            isolated_auth,
+                            timeout_seconds=deadline_seconds,
+                        )
+                    elapsed = time.monotonic() - started
+
+                # The startup event was accepted, so the credential transition
+                # ran: this child reached the post-startup drain, not the gate.
+                self.assertEqual(transitions, [None])
+                # Bounded by the deadline (plus a generous margin), never
+                # unbounded, and no extra drain window was added on top.
+                self.assertLess(elapsed, deadline_seconds + 1.0)
+                # Immediate kill/reap once the deadline expires.
+                self.assertTrue(fake.killed, "child must be killed at the deadline")
+                self.assertTrue(fake.reaped, "child must be reaped")
+                self.assertFalse(isolated_auth.exists(), "credential must be cleaned up")
+        finally:
             os.close(fake.stdout._writer)
+
+    def test_bounded_reads_preserve_unread_bytes(self):
+        # Finding 3 regression: max_lines=1 must bound how many lines a call
+        # returns, not how many bytes it consumes. Two JSON events arriving in
+        # one os.read chunk must both be delivered across successive reads.
+        class _ChunkStream:
+            def __init__(self, payload: bytes):
+                self._fd, writer = os.pipe()
+                os.write(writer, payload)
+                os.close(writer)  # EOF after the single chunk
+
+            def fileno(self):
+                return self._fd
+
+        payload = b'{"type": "thread.started"}\n{"type": "turn.completed"}\n'
+        stream = _ChunkStream(payload)
+        try:
+            reader = runner_module._BoundedReader(stream)
+            deadline = time.monotonic() + 5.0
+            first, first_interrupted = reader.read(deadline, max_lines=1)
+            second, second_interrupted = reader.read(deadline, max_lines=1)
+        finally:
+            os.close(stream._fd)
+        self.assertEqual(first, ['{"type": "thread.started"}'])
+        self.assertFalse(first_interrupted)
+        # The second event was not discarded with the consumed chunk.
+        self.assertEqual(second, ['{"type": "turn.completed"}'])
+        self.assertFalse(second_interrupted)
 
 
 if __name__ == "__main__":
