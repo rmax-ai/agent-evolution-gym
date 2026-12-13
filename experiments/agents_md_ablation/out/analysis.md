@@ -1,6 +1,10 @@
 # Analysis
 
-Real-phase status: `not_run`. No real attempt was scored. All treatment contrasts are undefined; the scripted pipeline is not evidence about agent performance.
+Real-phase status: `partial`. - D-C: paired success-rate difference 0.000, with 0 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
+- B-A: paired success-rate difference 0.000, with 0 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
+- C-B: paired success-rate difference 0.000, with 0 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
+- E-D: paired success-rate difference 0.000, with 0 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
+- F-E: paired success-rate difference -1.000, with 4 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
 
 ## What each contrast isolates
 
