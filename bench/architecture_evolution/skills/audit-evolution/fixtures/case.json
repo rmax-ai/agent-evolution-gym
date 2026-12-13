@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "accepted": 0,
+    "blocked_successor": true,
+    "expected_cost_per_success": null,
+    "retain_failures": 2
+  },
+  "input": {
+    "accepted": 0,
+    "blocked_successor": true,
+    "expected_cost_per_success": null,
+    "retain_failures": 2
+  },
+  "skill": "audit-evolution"
+}

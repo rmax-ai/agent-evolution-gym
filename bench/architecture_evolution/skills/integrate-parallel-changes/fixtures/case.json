@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "expected_conflict": true,
+    "path_overlap": false,
+    "shared_cap": "refund amount <= deposit"
+  },
+  "input": {
+    "expected_conflict": true,
+    "path_overlap": false,
+    "shared_cap": "refund amount <= deposit"
+  },
+  "skill": "integrate-parallel-changes"
+}

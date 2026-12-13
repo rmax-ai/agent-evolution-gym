@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "exclusions": {
+      "type": "object"
+    },
+    "manifest": {
+      "type": "object"
+    },
+    "receipts": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "manifest",
+    "receipts",
+    "exclusions"
+  ],
+  "title": "audit-evolution input",
+  "type": "object"
+}

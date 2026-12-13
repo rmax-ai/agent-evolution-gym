@@ -1,5 +1,11 @@
 .PHONY: lint format typecheck test verify sync
 
+# Keep uv's offline lock/cache writes inside the permitted worktree.
+UV_CACHE_DIR ?= $(CURDIR)/bench/architecture_evolution/.verify/uv-cache
+export UV_CACHE_DIR
+TMPDIR := $(CURDIR)/bench/architecture_evolution/__pycache__/tmp
+export TMPDIR
+
 sync:
 	uv sync
 
@@ -15,8 +21,8 @@ typecheck:
 test:
 	uv run pytest -q
 
-# Full verification gate (run in order, stop on first failure)
+# Full offline benchmark verification gate. The runner executes each check,
+# prints its exact command, and writes the tree-pinned summary last.
 verify:
-	uv run ruff check .
-	uv run ty check src
-	uv run pytest -q
+	mkdir -p "$(TMPDIR)"
+	uv run --no-sync python -m bench.architecture_evolution.tooling.verify

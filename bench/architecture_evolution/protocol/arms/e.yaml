@@ -1,0 +1,5 @@
+{
+  "arm": "E",
+  "structure": "D plus standalone app entry points, owned stores and executable consumer contracts",
+  "treatment_check": "Start and replace in isolation, no inter-app database writes"
+}

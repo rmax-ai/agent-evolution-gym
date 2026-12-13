@@ -1,0 +1,80 @@
+{
+  "analysis": {
+    "aggregate_within_trajectory_first": true,
+    "bootstrap_resamples": 10000,
+    "confidence_level": 0.95,
+    "cost_per_success_when_zero_accepts": "undefined; report explicitly",
+    "holm_correction": "Holm correction applies only within predeclared hypothesis families",
+    "independent_ticket_p_values": false,
+    "paired_differences": true,
+    "zero_accept_strata": "Report separately"
+  },
+  "arms": {
+    "A": {
+      "structure": "Global controller, service and persistence layers",
+      "treatment_check": "Cross-layer feature path, direct downward calls"
+    },
+    "B": {
+      "structure": "Global use cases, domain ports and adapters",
+      "treatment_check": "Core has no adapter import"
+    },
+    "C": {
+      "structure": "Capability packages with colocated handlers, storage and tests",
+      "treatment_check": "Public interfaces documented, no slice gate"
+    },
+    "D": {
+      "structure": "Same initial source as C",
+      "treatment_check": "CI rejects private cross-imports, cycles and foreign writes"
+    },
+    "E": {
+      "structure": "D plus standalone app entry points, owned stores and executable consumer contracts",
+      "treatment_check": "Start and replace in isolation, no inter-app database writes"
+    }
+  },
+  "change_stream": {
+    "blocks": 10,
+    "tasks_per_block": 10
+  },
+  "estimand": {
+    "observation": "one ticket",
+    "target": "Total effect of assignment to a starting architecture plus its rules under a common change policy",
+    "unit_of_independence": "one trajectory"
+  },
+  "parity": {
+    "e_arm_consistency": "Owned local stores; transactional outbox and replay-safe consumer contracts; reject at parity if external guarantees differ",
+    "host": "one host, local calls, no distributed services",
+    "independent_rebuilds": [
+      "A",
+      "C"
+    ],
+    "probes_before_attribution": [
+      "D+contracts",
+      "D+standalone"
+    ],
+    "public_surface": "same across A-E",
+    "review": "Independent idiomatic-quality and behavioral-parity review required before confirmatory runs"
+  },
+  "primary": {
+    "contrast": "C-A",
+    "denominator": 20,
+    "interval_policy": "Report the full interval even when inconclusive",
+    "outcome": "mean accepted fraction over positions 81-100",
+    "smallest_useful_gain": 0.05
+  },
+  "protocol_version": "0.1",
+  "scope": "offline scaffold only; no arm winner inference",
+  "secondary_contrasts": [
+    "B-A",
+    "D-C",
+    "E-D"
+  ],
+  "secondary_outcomes": [
+    "early_vs_late",
+    "area_under_acceptance_curve",
+    "cost",
+    "search_locality",
+    "parallel_interference",
+    "regression",
+    "replacement"
+  ]
+}

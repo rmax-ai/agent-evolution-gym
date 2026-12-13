@@ -1,0 +1,44 @@
+{
+  "arm_outputs": {
+    "A": {
+      "ledger_effects": 1,
+      "receipt": {
+        "amount_minor": 500,
+        "idempotency_key": "refund-1"
+      }
+    },
+    "B": {
+      "ledger_effects": 1,
+      "receipt": {
+        "amount_minor": 500,
+        "idempotency_key": "refund-1"
+      }
+    },
+    "C": {
+      "ledger_effects": 1,
+      "receipt": {
+        "amount_minor": 500,
+        "idempotency_key": "refund-1"
+      }
+    },
+    "D": {
+      "ledger_effects": 1,
+      "receipt": {
+        "amount_minor": 500,
+        "idempotency_key": "refund-1"
+      }
+    },
+    "E": {
+      "ledger_effects": 1,
+      "receipt": {
+        "amount_minor": 500,
+        "idempotency_key": "refund-1"
+      }
+    }
+  },
+  "dimensions": [
+    "idempotency receipt",
+    "emitted event shape"
+  ],
+  "fixture_id": "refund-replay"
+}

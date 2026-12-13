@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "common_base": {
+      "type": "object"
+    },
+    "declared_effects": {
+      "type": "object"
+    },
+    "patches": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "common_base",
+    "patches",
+    "declared_effects"
+  ],
+  "title": "integrate-parallel-changes input",
+  "type": "object"
+}

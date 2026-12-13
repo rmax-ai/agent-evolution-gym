@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "behavior": {
+      "type": "object"
+    },
+    "compatibility_constraints": {
+      "type": "object"
+    },
+    "public_interface": {
+      "type": "object"
+    },
+    "state_owner": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "behavior",
+    "state_owner",
+    "public_interface",
+    "compatibility_constraints"
+  ],
+  "title": "implement-vertical-slice input",
+  "type": "object"
+}

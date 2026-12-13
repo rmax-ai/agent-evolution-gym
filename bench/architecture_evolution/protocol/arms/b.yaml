@@ -1,0 +1,5 @@
+{
+  "arm": "B",
+  "structure": "Global use cases, domain ports and adapters",
+  "treatment_check": "Core has no adapter import"
+}

@@ -1,0 +1,29 @@
+{
+  "arm_outputs": {
+    "A": {
+      "amount_minor": 125,
+      "timestamp": "2026-01-01T00:00:00Z"
+    },
+    "B": {
+      "amount_minor": 125,
+      "timestamp": "2026-01-01T00:00:00Z"
+    },
+    "C": {
+      "amount_minor": 125,
+      "timestamp": "2026-01-01T00:00:00Z"
+    },
+    "D": {
+      "amount_minor": 125,
+      "timestamp": "2026-01-01T00:00:00Z"
+    },
+    "E": {
+      "amount_minor": 125,
+      "timestamp": "2026-01-01T00:00:00Z"
+    }
+  },
+  "dimensions": [
+    "minor-unit format",
+    "UTC timestamp format"
+  ],
+  "fixture_id": "money-and-time"
+}

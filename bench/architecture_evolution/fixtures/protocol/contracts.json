@@ -1,0 +1,45 @@
+{
+  "operations": {
+    "boundary.check": "worker read",
+    "capability.inspect": "worker read",
+    "compose.check": "worker sandbox",
+    "contract.diff": "worker read",
+    "grade.sealed": "evaluator only",
+    "impact.scan": "worker read",
+    "receipt.append": "controller only",
+    "replay.compare": "worker sandbox",
+    "report.build": "analyst read",
+    "slice.test": "worker sandbox",
+    "snapshot.capture": "controller only",
+    "state.resolve": "controller only",
+    "worker.run": "controller only"
+  },
+  "response": [
+    "status",
+    "result",
+    "artifact_hashes",
+    "elapsed_ms",
+    "budget_delta",
+    "diagnostics",
+    "retryable"
+  ],
+  "statuses": [
+    "ok",
+    "invalid",
+    "denied",
+    "conflict",
+    "failed",
+    "exhausted",
+    "infrastructure_error"
+  ],
+  "tool_envelope": [
+    "schema_version",
+    "request_id",
+    "workspace_handle",
+    "base_sha",
+    "operation",
+    "arguments",
+    "deadline_ms",
+    "budget_handle"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "expected": {
+    "currency_rounding": "shared policy",
+    "presentation_labels": "separate local copies"
+  },
+  "input": {
+    "currency_rounding": "shared policy",
+    "presentation_labels": "separate local copies"
+  },
+  "skill": "decide-share-or-copy"
+}

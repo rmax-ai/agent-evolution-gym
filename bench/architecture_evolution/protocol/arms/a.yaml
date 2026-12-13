@@ -1,0 +1,5 @@
+{
+  "arm": "A",
+  "structure": "Global controller, service and persistence layers",
+  "treatment_check": "Cross-layer feature path, direct downward calls"
+}

@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "candidate_effects": 2,
+    "expected_verdict": "incompatible",
+    "reason": "duplicate ledger event"
+  },
+  "input": {
+    "candidate_effects": 2,
+    "expected_verdict": "incompatible",
+    "reason": "duplicate ledger event"
+  },
+  "skill": "replace-capability"
+}

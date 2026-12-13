@@ -1,0 +1,104 @@
+{
+  "checks": [
+    {
+      "command": "uv run --no-sync ruff check .",
+      "executed": true,
+      "exit_code": 0,
+      "id": "ruff",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync ty check src",
+      "executed": true,
+      "exit_code": 0,
+      "id": "types",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync pytest -q tests --ignore=tests/bench",
+      "executed": true,
+      "exit_code": 0,
+      "id": "existing_suite",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync pytest -q tests/bench",
+      "executed": true,
+      "exit_code": 0,
+      "id": "bench_suite",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli protocol.validate",
+      "executed": true,
+      "exit_code": 0,
+      "id": "protocol_validate",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo reject_overlapping_booking",
+      "executed": true,
+      "exit_code": 0,
+      "id": "reject_overlapping_booking",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo reject_double_credit",
+      "executed": true,
+      "exit_code": 0,
+      "id": "reject_double_credit",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo reject_forbidden_cross_import_d",
+      "executed": true,
+      "exit_code": 0,
+      "id": "reject_forbidden_cross_import_d",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo allow_same_import_in_c",
+      "executed": true,
+      "exit_code": 0,
+      "id": "allow_same_import_in_c",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo reject_stale_migration",
+      "executed": true,
+      "exit_code": 0,
+      "id": "reject_stale_migration",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo reject_tampered_grader",
+      "executed": true,
+      "exit_code": 0,
+      "id": "reject_tampered_grader",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo reject_invalid_checkpoint",
+      "executed": true,
+      "exit_code": 0,
+      "id": "reject_invalid_checkpoint",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo seed_reproducibility",
+      "executed": true,
+      "exit_code": 0,
+      "id": "seed_reproducibility",
+      "passed": true
+    },
+    {
+      "command": "uv run --no-sync python -m bench.architecture_evolution.cli demo no_network_egress",
+      "executed": true,
+      "exit_code": 0,
+      "id": "no_network_egress",
+      "passed": true
+    }
+  ],
+  "schema_version": 1,
+  "suite_sha256": "903fca9b15fd7ad1ea834b59dfb46fc11b6cba7188fd03f51e5cb5d83bf01528"
+}

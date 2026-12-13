@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "expected_capability": "reservations",
+    "expected_dependency": "shared-clock",
+    "global_edits": false,
+    "ticket": "adjacent bookings use a shared deterministic clock"
+  },
+  "input": {
+    "expected_capability": "reservations",
+    "expected_dependency": "shared-clock",
+    "global_edits": false,
+    "ticket": "adjacent bookings use a shared deterministic clock"
+  },
+  "skill": "locate-change"
+}

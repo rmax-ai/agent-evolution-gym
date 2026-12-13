@@ -1,0 +1,71 @@
+{
+  "correction": "Holm within each declared family; no independent-ticket p-values",
+  "predeclared": [
+    {
+      "contrast": "C-A",
+      "direction": "two-sided",
+      "family": "primary",
+      "id": "primary-c-a-late-acceptance"
+    },
+    {
+      "contrast": "B-A",
+      "direction": "two-sided",
+      "family": "secondary-architecture",
+      "id": "inversion-b-a"
+    },
+    {
+      "contrast": "D-C",
+      "direction": "two-sided",
+      "family": "secondary-architecture",
+      "id": "enforcement-d-c"
+    },
+    {
+      "contrast": "E-D",
+      "direction": "two-sided",
+      "family": "secondary-architecture",
+      "id": "bundled-autonomy-e-d"
+    },
+    {
+      "contrast": "early-vs-late",
+      "direction": "two-sided",
+      "family": "secondary-time",
+      "id": "early-late"
+    },
+    {
+      "contrast": "area-under-curve",
+      "direction": "two-sided",
+      "family": "secondary-time",
+      "id": "acceptance-area"
+    },
+    {
+      "direction": "two-sided",
+      "family": "secondary-outcomes",
+      "id": "execution-cost",
+      "outcome": "cost"
+    },
+    {
+      "direction": "two-sided",
+      "family": "secondary-outcomes",
+      "id": "search-locality",
+      "outcome": "search_locality"
+    },
+    {
+      "direction": "two-sided",
+      "family": "secondary-outcomes",
+      "id": "parallel-interference",
+      "outcome": "parallel_interference"
+    },
+    {
+      "direction": "two-sided",
+      "family": "secondary-outcomes",
+      "id": "regression",
+      "outcome": "regression"
+    },
+    {
+      "direction": "two-sided",
+      "family": "secondary-outcomes",
+      "id": "replacement",
+      "outcome": "replacement"
+    }
+  ]
+}

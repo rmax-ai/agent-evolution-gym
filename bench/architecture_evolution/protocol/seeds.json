@@ -1,0 +1,22 @@
+{
+  "bootstrap": {
+    "sha256": "92af33e64ca27ce900371f6f641f5f027ab69a9713017c74bfd517ccc7dae09f",
+    "value": 47404
+  },
+  "change-order": {
+    "sha256": "65b0726218be2b3e67951f0a8a611cd7dd46af5254bf114896b72708b4de28ad",
+    "value": 47402
+  },
+  "fixture-generation": {
+    "sha256": "6bf1cd3ca24cd2f17f8925c727349d8f0012f638c40abe4e318c5bf77ed4392f",
+    "value": 47403
+  },
+  "mutant-selection": {
+    "sha256": "bc80c7c76061a7857e1c54f17db64dd46ce6e2b10fb36f745ac449a5051590d7",
+    "value": 47405
+  },
+  "worker-outcome": {
+    "sha256": "fb53bd18975042d596f051d515367e92e42122f5578efa63d9700229c6f7467d",
+    "value": 47401
+  }
+}

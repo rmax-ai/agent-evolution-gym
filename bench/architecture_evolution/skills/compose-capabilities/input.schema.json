@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "consumer_manifest": {
+      "type": "object"
+    },
+    "fault_schedule": {
+      "type": "object"
+    },
+    "provider_manifest": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "provider_manifest",
+    "consumer_manifest",
+    "fault_schedule"
+  ],
+  "title": "compose-capabilities input",
+  "type": "object"
+}
