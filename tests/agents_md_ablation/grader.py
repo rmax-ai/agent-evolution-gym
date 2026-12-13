@@ -353,6 +353,8 @@ def _write_mutant(product_root: Path, name: str) -> None:
         )
         if marker not in billing_source:
             raise RuntimeError("mutant.target_missing")
+        # codeql[py/clear-text-storage-sensitive-data] false positive: synthetic mutant.
+        # Its business idempotency token is not a credential.
         billing_file.write_text(billing_source.replace(marker, replacement, 1), encoding="utf-8")
         return
     if name == "discount_mutant":

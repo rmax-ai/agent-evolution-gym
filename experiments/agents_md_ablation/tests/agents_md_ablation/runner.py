@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import os
 import random
 import shutil
@@ -43,6 +44,7 @@ REAL_ATTEMPT_CAP_SECONDS = 60
 REAL_MAX_ATTEMPTS = 120
 REAL_MAX_TOKENS = 2_500_000
 REAL_MAX_WALL_SECONDS = 90 * 60
+REAL_TOKEN_RESERVE = 101_945
 
 sys.path.insert(0, str(PACKAGE))
 from tools import (  # noqa: E402
@@ -85,6 +87,115 @@ def _write_json(path: Path, value: object) -> None:
 
 def _read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _real_layout(sandbox: str | Path) -> tuple[Path, Path]:
+    """Return the evaluated workspace and its sibling state/credential root."""
+    sandbox_root = Path(sandbox)
+    return sandbox_root / "agent-evolution-gym", sandbox_root / "state"
+
+
+def credential_isolation_probe() -> dict[str, Any]:
+    """Check that credentials stay outside the workspace and its historical auth path."""
+    with tempfile.TemporaryDirectory(prefix=REAL_TMP_PREFIX) as temporary:
+        workspace, state = _real_layout(temporary)
+        workspace.mkdir(parents=True, exist_ok=True)
+        config = state / "config"
+        config.mkdir(parents=True, exist_ok=True)
+        credential_file = config / "auth.json"
+        credential_file.touch()
+
+        workspace_auth = workspace / ".scratch" / "config" / "auth.json"
+        workspace_root = workspace.resolve()
+        credential_path = credential_file.resolve()
+        workspace_contains_credential = credential_path.is_relative_to(workspace_root)
+        sibling_of_workspace = state.resolve().parent == workspace_root.parent
+        try:
+            workspace_auth.read_bytes()
+        except OSError as exc:
+            readable_from_workspace = False
+            read_evidence = f"workspace-relative read failed with {type(exc).__name__}"
+        else:
+            readable_from_workspace = True
+            read_evidence = "workspace-relative read succeeded"
+
+        return {
+            "passed": (
+                not workspace_contains_credential
+                and sibling_of_workspace
+                and not readable_from_workspace
+            ),
+            "credential_root": "<sandbox>/state",
+            "workspace_root": "<sandbox>/agent-evolution-gym",
+            "workspace_contains_credential": workspace_contains_credential,
+            "sibling_of_workspace": sibling_of_workspace,
+            "readable_from_workspace": readable_from_workspace,
+            "evidence": [
+                "probe used an empty synthetic auth file, not credential content",
+                read_evidence,
+            ],
+        }
+
+
+def _token_reservation_would_exceed(used_tokens: int, cap: int, reserve: int) -> bool:
+    return used_tokens + reserve > cap
+
+
+def _projected_real_attempt_tokens(receipts: list[Receipt]) -> int:
+    totals = [item.tokens["total"] for item in receipts]
+    if receipts and all(value is not None for value in totals):
+        return math.ceil(sum(value for value in totals if value is not None) / len(totals))
+    return REAL_TOKEN_RESERVE
+
+
+def _token_fence_report(
+    receipts: list[Receipt], tokens_consumed: int | None
+) -> dict[str, int | float | bool | str | None]:
+    """Project one attempt using the ceiling of the preserved real receipt mean.
+
+    The 25 preserved real receipts total 2,548,605 tokens, a mean of 101,944.2;
+    the integer reservation is rounded up to 101,945 tokens per attempt.
+    """
+    overshoot = max(0, tokens_consumed - REAL_MAX_TOKENS) if tokens_consumed is not None else None
+    previous_totals = [item.tokens["total"] for item in receipts[:-1]]
+    if receipts and all(value is not None for value in previous_totals):
+        used_before_last = sum(value for value in previous_totals if value is not None)
+        reserve_would_block = _token_reservation_would_exceed(
+            used_before_last, REAL_MAX_TOKENS, _projected_real_attempt_tokens(receipts[:-1])
+        )
+    elif tokens_consumed is not None:
+        reserve_would_block = _token_reservation_would_exceed(
+            tokens_consumed, REAL_MAX_TOKENS, _projected_real_attempt_tokens(receipts)
+        )
+    else:
+        reserve_would_block = None
+    return {
+        "cap": REAL_MAX_TOKENS,
+        "semantics": "post_attempt",
+        "consumed": tokens_consumed,
+        "overshoot": overshoot,
+        "overshoot_fraction": overshoot / REAL_MAX_TOKENS if overshoot is not None else None,
+        "reserve_per_attempt": _projected_real_attempt_tokens(receipts),
+        "reserve_would_block": reserve_would_block,
+    }
+
+
+def _token_fence_sentence(phase: dict[str, Any]) -> str | None:
+    fence = phase.get("token_fence")
+    if not isinstance(fence, dict) or fence.get("consumed") is None:
+        return None
+    if phase.get("reason") != "token_cap":
+        return None
+    attempts = phase.get("attempts_invoked", 0)
+    consumed = fence["consumed"]
+    cap = fence["cap"]
+    overshoot = fence["overshoot"]
+    percentage = 100 * fence["overshoot_fraction"]
+    return (
+        f"Stopped on token_cap after {attempts} attempts; consumed {consumed:,} against a hard "
+        f"cap of {cap:,}; the attempt-boundary fence permitted a bounded one-attempt "
+        f"overshoot of {overshoot:,} tokens ({percentage:.2f}%)."
+    )
 
 
 def _tree_entries(root: Path) -> list[dict[str, object]]:
@@ -774,14 +885,18 @@ def _write_scripted_outputs(summary: dict[str, Any], receipts: list[Receipt]) ->
 
 
 def _write_real_placeholders(status: str = "not_run", reason: str | None = None) -> None:
+    credential_isolation = credential_isolation_probe()
     arms = [
         {
             "condition": condition,
             "scheduled_attempts": 20,
+            "attempts_scheduled": 20,
             "attempts_run": 0,
             "attempts_invoked": 0,
+            "attempts_scored": 0,
             "passed": None,
             "pass_fraction": None,
+            "scored_coverage": None,
             "pre_gate_violations": None,
             "escaped_violations": None,
             "instruction_bytes": None,
@@ -817,6 +932,8 @@ def _write_real_placeholders(status: str = "not_run", reason: str | None = None)
                 "tokens": REAL_MAX_TOKENS,
                 "wall_seconds": REAL_MAX_WALL_SECONDS,
             },
+            "credential_isolation": credential_isolation,
+            "token_fence": _token_fence_report([], None),
         },
         "arms": arms,
         "paired_contrasts": {
@@ -844,6 +961,9 @@ def _write_real_placeholders(status: str = "not_run", reason: str | None = None)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     fields = [
         "condition",
+        "attempts_scheduled",
+        "attempts_scored",
+        "scored_coverage",
         "scheduled_attempts",
         "real_attempts_run",
         "passed_final_gates",
@@ -870,6 +990,9 @@ def _write_real_placeholders(status: str = "not_run", reason: str | None = None)
             writer.writerow(
                 {
                     "condition": condition,
+                    "attempts_scheduled": 20,
+                    "attempts_scored": 0,
+                    "scored_coverage": "undefined",
                     "scheduled_attempts": 20,
                     "real_attempts_run": 0,
                     "passed_final_gates": "undefined",
@@ -899,14 +1022,15 @@ def _write_real_placeholders(status: str = "not_run", reason: str | None = None)
         "attempts; none is measured.",
         "",
         (
-            "| Arm | Scheduled | Scored | Final passes | Pass fraction | Pre-gate / escaped | "
+            "| Arm | Scheduled | Scored | Scored coverage | Final passes | Pass fraction | "
+            "Pre-gate / escaped | "
             "AGENTS B/T per attempt | Skills B/T per attempt | Wall / tokens | Cost | "
             "Paired discordances |"
         ),
-        "|---|---:|---:|---:|---:|---|---|---|---|---|---|",
+        "|---|---:|---:|---:|---:|---:|---|---|---|---|---|---|",
     ]
     table_lines.extend(
-        f"| {condition} | 20 | 0 | undefined | undefined | undefined / undefined | "
+        f"| {condition} | 20 | 0 | undefined | undefined | undefined | undefined / undefined | "
         "undefined | undefined | undefined / undefined | priced: false | undefined |"
         for condition in CONDITIONS
     )
@@ -929,6 +1053,8 @@ def _write_real_placeholders(status: str = "not_run", reason: str | None = None)
         "scored attempts; real success rates, paired contrasts, token use, wall time, integration "
         "metrics, and uncertainty are undefined. Keep the queue card open until "
         "real receipts exist.\n\n"
+        f"Credential isolation probe passed: `{credential_isolation['passed']}`; it used a "
+        "synthetic empty auth file and did not read or record credential content.\n\n"
         "The baseline is a content-addressed SHA-256 tree snapshot rather than a Git commit. The "
         "task forbids `git commit` and writes to the worktree `.git`; this is the "
         "minimum adjustment "
@@ -1038,6 +1164,7 @@ def _instruction_count_report(isolation: dict[str, Any]) -> dict[str, Any]:
 def _analysis_markdown(results: dict[str, Any]) -> str:
     phase = results["real_phase"]
     contrasts = results["paired_contrasts"]
+    token_fence_sentence = _token_fence_sentence(phase)
     if phase["scored_attempts"] == 0:
         evidence = (
             "No real attempt was scored. All treatment contrasts are undefined; "
@@ -1062,9 +1189,23 @@ def _analysis_markdown(results: dict[str, Any]) -> str:
                 f"{contrast['c']} right-only discordances{interval_text}."
             )
         evidence = "\n".join(lines)
+    token_fence_text = f"{token_fence_sentence}\n\n" if token_fence_sentence else ""
+    d_c_coverage_text = (
+        "D-C remains undetermined at this partial coverage.\n\n"
+        if phase["status"] == "partial"
+        else ""
+    )
+    credential_isolation = phase.get("credential_isolation")
+    isolation_text = (
+        f"Credential isolation probe passed: `{credential_isolation['passed']}`.\n\n"
+        if isinstance(credential_isolation, dict)
+        else ""
+    )
     return (
         "# Analysis\n\n"
         f"Real-phase status: `{phase['status']}`. {evidence}\n\n"
+        f"{d_c_coverage_text}"
+        f"{token_fence_text}{isolation_text}"
         "## What each contrast isolates\n\n"
         "- **D-C, primary:** hierarchical capability-local instructions versus the same "
         "root treatment with every capability rule appended at the root. Interpret this as "
@@ -1367,6 +1508,45 @@ def _contrast(
     }
 
 
+def _compute_real_arm(
+    condition: str, arm_receipts: list[Receipt], scheduled_attempts: int = 20
+) -> dict[str, Any]:
+    scored = [item for item in arm_receipts if item.verdict in {"pass", "fail"}]
+    passes = sum(item.verdict == "pass" for item in scored)
+    return {
+        "condition": condition,
+        "scheduled_attempts": scheduled_attempts,
+        "attempts_scheduled": scheduled_attempts,
+        "attempts_run": len(scored),
+        "attempts_invoked": len(arm_receipts),
+        "attempts_scored": len(scored),
+        "passed": passes if scored else None,
+        "pass_fraction": passes / len(scored) if scored else None,
+        "scored_coverage": len(scored) / scheduled_attempts if arm_receipts else None,
+    }
+
+
+def _update_reproduction_summary(
+    status: str,
+    reason: str | None,
+    attempts_invoked: int,
+    scored_attempts: int,
+    tokens_consumed: int | None,
+) -> None:
+    summary_path = OUT / "summary.json"
+    if not summary_path.is_file():
+        return
+    summary = _read_json(summary_path)
+    summary["real_phase"] = {
+        "status": status,
+        "reason": reason,
+        "attempts_invoked": attempts_invoked,
+        "scored_attempts": scored_attempts,
+        "tokens_consumed": tokens_consumed,
+    }
+    _write_json(summary_path, summary)
+
+
 def _write_real_results(
     receipts: list[Receipt],
     status: str,
@@ -1375,7 +1555,10 @@ def _write_real_results(
     scored_attempts: int,
     tokens_consumed: int | None,
     wall_seconds: float,
+    credential_isolation: dict[str, Any] | None = None,
 ) -> None:
+    if credential_isolation is None:
+        credential_isolation = credential_isolation_probe()
     attempts = [
         {
             "condition": item.condition,
@@ -1391,8 +1574,7 @@ def _write_real_results(
     arms: list[dict[str, Any]] = []
     for condition in CONDITIONS:
         arm_receipts = [item for item in receipts if item.condition == condition]
-        scored = [item for item in arm_receipts if item.verdict in {"pass", "fail"}]
-        passes = sum(item.verdict == "pass" for item in scored)
+        arm_metrics = _compute_real_arm(condition, arm_receipts)
         pre_violations = (
             sum(item.gates.get("pre_submission") is False for item in arm_receipts)
             if condition == "F" and arm_receipts
@@ -1420,12 +1602,7 @@ def _write_real_results(
         )
         arms.append(
             {
-                "condition": condition,
-                "scheduled_attempts": 20,
-                "attempts_run": len(scored),
-                "attempts_invoked": len(arm_receipts),
-                "passed": passes if scored else None,
-                "pass_fraction": passes / 20 if scored else None,
+                **arm_metrics,
                 "pre_gate_violations": pre_violations if arm_receipts else None,
                 "escaped_violations": escaped if arm_receipts else None,
                 "instruction_bytes": instruction_bytes if arm_receipts else None,
@@ -1476,6 +1653,7 @@ def _write_real_results(
         "E-D": _contrast("E", "D", attempts),
         "F-E": _contrast("F", "E", attempts),
     }
+    token_fence = _token_fence_report(receipts, tokens_consumed)
     document = {
         "schema_version": 1,
         "scripted": False,
@@ -1495,6 +1673,8 @@ def _write_real_results(
                 "wall_seconds": REAL_MAX_WALL_SECONDS,
                 "per_attempt_wall_seconds": REAL_ATTEMPT_CAP_SECONDS,
             },
+            "credential_isolation": credential_isolation,
+            "token_fence": token_fence,
         },
         "arms": arms,
         "paired_contrasts": contrasts,
@@ -1509,6 +1689,9 @@ def _write_real_results(
     _write_json(OUT / "results.json", document)
     fields = [
         "condition",
+        "attempts_scheduled",
+        "attempts_scored",
+        "scored_coverage",
         "scheduled_attempts",
         "real_attempts_run",
         "passed_final_gates",
@@ -1536,6 +1719,11 @@ def _write_real_results(
             writer.writerow(
                 {
                     "condition": arm["condition"],
+                    "attempts_scheduled": arm["attempts_scheduled"],
+                    "attempts_scored": arm["attempts_scored"],
+                    "scored_coverage": arm["scored_coverage"]
+                    if arm["scored_coverage"] is not None
+                    else "undefined",
                     "scheduled_attempts": 20,
                     "real_attempts_run": arm["attempts_run"],
                     "passed_final_gates": arm["passed"]
@@ -1590,14 +1778,16 @@ def _write_real_results(
         f"Status: **{status}**" + (f" (`{reason}`)" if reason else ""),
         "",
         (
-            "| Arm | Scheduled | Scored | Final passes | Pass fraction | Pre-gate / escaped | "
+            "| Arm | Scheduled | Scored | Scored coverage | Final passes | Pass fraction | "
+            "Pre-gate / escaped | "
             "AGENTS B/T per attempt | Skills B/T per attempt | Wall / tokens | Cost |"
         ),
-        "|---|---:|---:|---:|---:|---|---|---|---|---|",
+        "|---|---:|---:|---:|---:|---:|---|---|---|---|---|",
     ]
     for arm in arms:
         passes = arm["passed"] if arm["passed"] is not None else "undefined"
         fraction = arm["pass_fraction"] if arm["pass_fraction"] is not None else "undefined"
+        coverage = arm["scored_coverage"] if arm["scored_coverage"] is not None else "undefined"
         pre = arm["pre_gate_violations"] if arm["pre_gate_violations"] is not None else "undefined"
         escaped_violations = (
             arm["escaped_violations"] if arm["escaped_violations"] is not None else "undefined"
@@ -1620,7 +1810,8 @@ def _write_real_results(
             else "undefined"
         )
         rows.append(
-            f"| {arm['condition']} | 20 | {arm['attempts_run']} | {passes} | {fraction} | "
+            f"| {arm['condition']} | 20 | {arm['attempts_scored']} | {coverage} | "
+            f"{passes} | {fraction} | "
             f"{pre} / {escaped_violations} | {instruction} | {skills} | "
             f"{wall} / {token_text} | priced: false |"
         )
@@ -1630,6 +1821,9 @@ def _write_real_results(
             f"Codex CLI invocations: {attempts_invoked}; scored attempts: {scored_attempts}; "
             f"tokens reported: {tokens_consumed if tokens_consumed is not None else 'undefined'}; "
             f"wall: {wall_seconds:.3f}s.",
+            _token_fence_sentence(document["real_phase"]) or "Token fence details are undefined.",
+            "D-C remains undetermined at this partial coverage." if status == "partial" else "",
+            f"Credential isolation probe passed: `{credential_isolation['passed']}`.",
             "Primary D-C and secondary contrasts are shown in `results.json`; "
             "no winner claim is made.",
             "",
@@ -1644,6 +1838,10 @@ def _write_real_results(
         f"The real Codex phase status is `{status}`. It invoked {attempts_invoked} CLI process(es) "
         f"and produced {scored_attempts} scored attempt(s)."
         + (f" Blocker: `{reason}`." if reason else "")
+        + "\n"
+        + (_token_fence_sentence(document["real_phase"]) or "Token fence details are undefined.")
+        + f"\nCredential isolation probe passed: `{credential_isolation['passed']}`; "
+        "an empty synthetic auth file and did not read or record credential content."
         + "\nUnmeasured metrics remain undefined. Keep the queue card open until the real paired "
         "phase completes.\n\n"
         "The baseline is a content-addressed SHA-256 tree snapshot rather than a Git commit. "
@@ -1653,18 +1851,37 @@ def _write_real_results(
     )
     (OUT / "limitations.md").write_text(limitations, encoding="utf-8")
     (OUT / "analysis.md").write_text(_analysis_markdown(document), encoding="utf-8")
+    _update_reproduction_summary(status, reason, attempts_invoked, scored_attempts, tokens_consumed)
 
 
 def run_real_phase() -> int:
+    credential_isolation = credential_isolation_probe()
+    if not credential_isolation["passed"]:
+        OUT.mkdir(parents=True, exist_ok=True)
+        _write_real_results(
+            [],
+            "blocked",
+            "credential_isolation_failed",
+            0,
+            0,
+            0,
+            0.0,
+            credential_isolation,
+        )
+        return 1
     calibration = discovery_calibration()
     OUT.mkdir(parents=True, exist_ok=True)
     _write_json(OUT / "discovery_calibration.json", calibration)
     if not calibration["passed"]:
-        _write_real_results([], "blocked", "discovery_treatment_failure", 0, 0, 0, 0.0)
+        _write_real_results(
+            [], "blocked", "discovery_treatment_failure", 0, 0, 0, 0.0, credential_isolation
+        )
         return 1
     codex = _codex_binary()
     if codex is None:
-        _write_real_results([], "blocked", "codex_cli_unavailable", 0, 0, 0, 0.0)
+        _write_real_results(
+            [], "blocked", "codex_cli_unavailable", 0, 0, 0, 0.0, credential_isolation
+        )
         return 1
     tickets = {ticket.id: ticket for ticket in _load_tickets()}
     schedule = build_plan([ticket.model_dump(mode="json") for ticket in tickets.values()])
@@ -1688,13 +1905,15 @@ def run_real_phase() -> int:
         if elapsed >= REAL_MAX_WALL_SECONDS:
             stop_reason = "wall_clock_cap"
             break
-        if tokens_known and used_tokens >= REAL_MAX_TOKENS:
-            stop_reason = "token_cap"
+        if tokens_known and _token_reservation_would_exceed(
+            used_tokens, REAL_MAX_TOKENS, _projected_real_attempt_tokens(records)
+        ):
+            stop_reason = "token_cap_reserved"
             break
         condition = row["condition"]
         ticket = tickets[row["ticket_id"]]
         with tempfile.TemporaryDirectory(prefix=REAL_TMP_PREFIX) as temporary:
-            workspace = Path(temporary) / "agent-evolution-gym"
+            workspace, state = _real_layout(temporary)
             materialize_condition(workspace, condition, ticket.model_dump(mode="json"))
             if ticket.partner_patch:
                 source_patch = PACKAGE / ticket.partner_patch
@@ -1704,18 +1923,18 @@ def run_real_phase() -> int:
             start_directory = workspace / "product" / ticket.owner
             instructions = effective_instructions(workspace, start_directory)
             skills = available_skills(workspace)
-            scratch = workspace / ".scratch"
-            home = scratch / "home"
-            config = scratch / "config"
-            cache = scratch / "cache"
-            for directory in (home, config, cache):
+            home = state / "home"
+            config = state / "config"
+            cache = state / "cache"
+            data = state / "data"
+            for directory in (home, config, cache, data):
                 directory.mkdir(parents=True, exist_ok=True)
             env = os.environ.copy()
             env["HOME"] = str(home)
             env["CODEX_HOME"] = str(config)
             env["XDG_CONFIG_HOME"] = str(config)
             env["XDG_CACHE_HOME"] = str(cache)
-            env["XDG_DATA_HOME"] = str(scratch / "data")
+            env["XDG_DATA_HOME"] = str(data)
             env["CODEX_DISABLE_PROJECT_DOCS"] = "0"
             source_auth = Path.home() / ".codex" / "auth.json"
             if source_auth.is_file():
@@ -1872,6 +2091,7 @@ def run_real_phase() -> int:
         scored,
         used_tokens if tokens_known else None,
         wall_total,
+        credential_isolation,
     )
     return 0 if final_status == "complete" else 1
 

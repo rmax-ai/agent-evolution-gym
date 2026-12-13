@@ -6,6 +6,12 @@ Real-phase status: `partial`. - D-C: paired success-rate difference 0.000, with 
 - E-D: paired success-rate difference 0.000, with 0 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
 - F-E: paired success-rate difference -1.000, with 4 left-only and 0 right-only discordances; interval unavailable until all ten ticket blocks are complete.
 
+D-C remains undetermined at this partial coverage.
+
+Stopped on token_cap after 25 attempts; consumed 2,548,605 against a hard cap of 2,500,000; the attempt-boundary fence permitted a bounded one-attempt overshoot of 48,605 tokens (1.94%).
+
+Credential isolation probe passed: `True`.
+
 ## What each contrast isolates
 
 - **D-C, primary:** hierarchical capability-local instructions versus the same root treatment with every capability rule appended at the root. Interpret this as a layout-and-applicability contrast, not a pure wording contrast.

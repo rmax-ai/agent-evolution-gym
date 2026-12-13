@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
@@ -23,13 +24,17 @@ from runner import (  # noqa: E402
     CONDITIONS,
     PACKAGE,
     PRODUCT,
+    REAL_TOKEN_RESERVE,
     _apply_reference_patch,
     _c_instruction_bytes,
+    _compute_real_arm,
     _matched_generic_bytes,
     _root_instruction_bytes,
     _run_grader,
+    _token_reservation_would_exceed,
     _valid_submission_gate,
     _validate_package_boundaries,
+    credential_isolation_probe,
     discovery_calibration,
     instruction_isolation_check,
     materialize_condition,
@@ -45,6 +50,48 @@ from schema import (  # noqa: E402
     validation_code,
 )
 from tools import read_json, run_product_tests, token_count, validate_schema  # noqa: E402
+
+
+def _synthetic_receipt(condition: str, verdict: str) -> Receipt:
+    return receipt_from_payload(
+        {
+            "schema_version": 1,
+            "scripted": False,
+            "condition": condition,
+            "ticket_id": "T01",
+            "repeat": 1,
+            "model_revision": "test-model",
+            "effort": "medium",
+            "instruction_paths": [],
+            "available_skills": [],
+            "start_directory": "/tmp/work/product/booking",
+            "wall_time_seconds": 1.0,
+            "tokens": {
+                "prompt": 0,
+                "completion": 0,
+                "reasoning": 0,
+                "cached": 0,
+                "total": 0,
+            },
+            "exit_code": 0,
+            "gates": {
+                "pre_submission": None,
+                "behavior": verdict == "pass",
+                "regression": verdict == "pass",
+                "architecture": verdict == "pass",
+            },
+            "verdict": verdict,
+            "isolation": {
+                "home_is_scratch": True,
+                "config_is_scratch": True,
+                "root_agents_empty": True,
+                "global_skills_absent": True,
+                "previous_thread_absent": True,
+                "cache_disabled": True,
+                "legacy_override": "ignored",
+            },
+        }
+    )
 
 
 class AblationHarnessTests(unittest.TestCase):
@@ -336,6 +383,43 @@ class AblationHarnessTests(unittest.TestCase):
         plan = json.loads(result.stdout)
         self.assertEqual(plan["attempts"], 120)
         self.assertEqual(len(plan["plan"]), 120)
+
+    def test_credential_isolation_probe(self):
+        result = credential_isolation_probe()
+        self.assertTrue(result["passed"])
+        self.assertFalse(result["workspace_contains_credential"])
+        self.assertTrue(result["sibling_of_workspace"])
+        self.assertFalse(result["readable_from_workspace"])
+
+        def place_state_inside_workspace(sandbox):
+            workspace = Path(sandbox) / "agent-evolution-gym"
+            return workspace, workspace / ".scratch"
+
+        with patch("runner._real_layout", side_effect=place_state_inside_workspace):
+            negative_control = credential_isolation_probe()
+        self.assertFalse(negative_control["passed"])
+        self.assertTrue(negative_control["workspace_contains_credential"])
+        self.assertTrue(negative_control["readable_from_workspace"])
+
+    def test_pass_fraction_uses_scored_denominator(self):
+        receipts = [_synthetic_receipt("A", "pass") for _ in range(4)]
+        receipts.append(_synthetic_receipt("A", "blocked"))
+        arm = _compute_real_arm("A", receipts, scheduled_attempts=20)
+        self.assertEqual(arm["pass_fraction"], 1.0)
+        self.assertEqual(arm["passed"], 4)
+        self.assertEqual(arm["attempts_scored"], 4)
+        self.assertEqual(arm["scored_coverage"], 0.2)
+        self.assertEqual(arm["attempts_scheduled"], 20)
+
+        unscored = _compute_real_arm("B", [_synthetic_receipt("B", "blocked")])
+        self.assertIsNone(unscored["pass_fraction"])
+        self.assertEqual(unscored["scored_coverage"], 0.0)
+
+    def test_token_fence_reservation(self):
+        self.assertTrue(_token_reservation_would_exceed(2_400_000, 2_500_000, 101_944))
+        self.assertFalse(_token_reservation_would_exceed(2_300_000, 2_500_000, 101_944))
+        self.assertEqual(REAL_TOKEN_RESERVE, 101_945)
+        self.assertEqual(2_548_605 - 2_500_000, 48_605)
 
 
 if __name__ == "__main__":
