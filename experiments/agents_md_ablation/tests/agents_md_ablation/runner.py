@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import contextlib
 import csv
 import json
 import math
 import os
 import random
+import select
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -202,6 +205,10 @@ def _prepare_real_state(state: Path) -> Path:
     Subscription auth lives in `auth.json`; `--ignore-user-config` does not
     inherit it from `~/.codex`, so an isolated `CODEX_HOME` needs its own
     mode-600 copy or every attempt fails with `Not logged in`.
+
+    Only the attempt's own short-lived process may read this file: it is
+    replaced (or removed) as soon as the CLI reports it has started, before any
+    model-generated command can execute.
     """
     for directory in (state / "home", state / "config", state / "cache", state / "data"):
         directory.mkdir(parents=True, exist_ok=True)
@@ -214,65 +221,260 @@ def _prepare_real_state(state: Path) -> Path:
     return isolated_auth
 
 
+STARTUP_EVENT_TYPES = frozenset({"thread.started", "turn.started"})
+DEADLINE_POLL_SECONDS = 0.05
+KILL_GRACE_SECONDS = 10.0
+_READ_CHUNK_SECONDS = 0.1
+_READ_CHUNK_BYTES = 65536
+
+
+class CredentialTransitionError(RuntimeError):
+    """The credential handoff could not be proven safe; the attempt never ran."""
+
+
+def _await_startup_event(
+    process: subprocess.Popen[str],
+    timeout_seconds: float,
+) -> tuple[list[str], str | None]:
+    """Read stdout until a known pre-model startup event, or fail closed.
+
+    `codex exec --json` announces the authenticated session with
+    `thread.started` / `turn.started` *before* the first model turn, and
+    therefore before any model-generated command can run. Only that ordering
+    licenses touching the credential file.
+
+    Returns the lines consumed and the startup event type, or `(lines, None)`
+    when stdout closed, the deadline passed, or no known event arrived. The
+    caller must treat `None` as a fail-closed condition.
+    """
+    deadline = time.monotonic() + timeout_seconds
+    lines: list[str] = []
+    while process.stdout is not None:
+        line, _interrupted = _read_lines_until_quiet(process.stdout, deadline, max_lines=1)
+        if not line:
+            return lines, None
+        lines.append(line[0])
+        try:
+            event = json.loads(line[0])
+        except json.JSONDecodeError:
+            continue
+        event_type = event.get("type") if isinstance(event, dict) else None
+        if event_type in STARTUP_EVENT_TYPES:
+            return lines, event_type
+        if process.returncode is not None:
+            return lines, None
+
+
+def _read_lines_until_quiet(
+    stream: Any,
+    deadline: float,
+    *,
+    max_lines: int | None = None,
+) -> tuple[list[str], bool]:
+    """Read complete lines from a non-blocking text stream until EOF or deadline.
+
+    Returns `(lines, interrupted)` where `interrupted` is True when the deadline
+    passed with the stream still open. Never blocks on an unanswered stream.
+    """
+    lines: list[str] = []
+    buffered = ""
+    while True:
+        if max_lines is not None and len(lines) >= max_lines:
+            return lines, False
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return lines, True
+        ready, _writable, _errors = select.select(
+            [stream], [], [], min(remaining, _READ_CHUNK_SECONDS)
+        )
+        if not ready:
+            continue
+        chunk = os.read(stream.fileno(), _READ_CHUNK_BYTES)
+        if not chunk:
+            if buffered:
+                lines.append(buffered)
+            return lines, False
+        buffered += chunk.decode("utf-8", errors="replace")
+        while "\n" in buffered:
+            line, buffered = buffered.split("\n", 1)
+            lines.append(line)
+            if max_lines is not None and len(lines) >= max_lines:
+                return lines, False
+
+
+def _drain_stderr(stream: Any, deadline: float) -> str:
+    """Best-effort stderr collection that cannot outlive the deadline."""
+    if stream is None:
+        return ""
+    lines, _interrupted = _read_lines_until_quiet(stream, min(deadline, time.monotonic() + 1.0))
+    return "\n".join(lines)
+
+
+def _finish_process(
+    process: subprocess.Popen[str],
+    stdout_lines: list[str],
+    stderr: str,
+    deadline: float,
+    isolated_auth: Path,
+) -> tuple[subprocess.CompletedProcess[str], bool]:
+    """Collect the tail of the turn, enforce the deadline, always kill the child.
+
+    The credential file is unlinked before the first kill attempt so no code
+    path can leave it readable. Returns the completed process and whether the
+    per-attempt deadline expired.
+    """
+    interrupted_deadline = False
+    try:
+        if process.stdout is not None:
+            more, interrupted = _read_lines_until_quiet(process.stdout, deadline)
+            stdout_lines.extend(more)
+            interrupted_deadline = interrupted
+        else:
+            interrupted_deadline = True
+        if not _wait_until(process, deadline):
+            interrupted_deadline = True
+        stderr += _drain_stderr(process.stderr, time.monotonic() + 1.0)
+    finally:
+        isolated_auth.unlink(missing_ok=True)
+        if process.poll() is None:
+            _kill_and_reap(process)
+    return (
+        subprocess.CompletedProcess(
+            process.args,
+            process.returncode if process.returncode is not None else 1,
+            "\n".join(stdout_lines) + ("\n" if stdout_lines else ""),
+            stderr,
+        ),
+        interrupted_deadline,
+    )
+
+
+def _wait_until(process: subprocess.Popen[str], deadline: float) -> bool:
+    """Poll the child without blocking past the deadline; True if it exited."""
+    while True:
+        if process.poll() is not None:
+            return True
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        time.sleep(min(DEADLINE_POLL_SECONDS, remaining))
+
+
+def _kill_and_reap(process: subprocess.Popen[str]) -> None:
+    """Kill the child process group and reap it, bounded by a grace window."""
+    if process.poll() is not None:
+        return
+    with contextlib.suppress(OSError):
+        os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+    with contextlib.suppress(OSError):
+        process.kill()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        # Last resort: the child is unkillable; leaving a zombie is worse than
+        # abandoning the handle, and the caller still fails closed.
+        process.wait(timeout=KILL_GRACE_SECONDS)
+
+
+def _spawn_attempt(command: list[str], prompt: str, env: dict[str, str]) -> subprocess.Popen[str]:
+    """Start one sandboxed attempt in its own session, with the prompt on stdin."""
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=False,
+        env=env,
+        start_new_session=True,
+    )
+    if process.stdin is not None:
+        try:
+            process.stdin.write(prompt.encode("utf-8"))
+            process.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+    return process
+
+
 def _run_isolated_attempt(
     command: list[str],
     prompt: str,
     env: dict[str, str],
     isolated_auth: Path,
     timeout_seconds: int,
+    *,
+    replacement: bytes | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run one evaluated attempt with the credential withdrawn before tool use.
 
-    The CLI reads `$CODEX_HOME/auth.json` during start-up. Once its first JSON
-    event arrives the turn is authenticated, so the file is removed before any
-    model-generated command can execute. A worker command therefore finds no
-    credential at the path, while the turn itself stays authorised.
+    The CLI reads `$CODEX_HOME/auth.json` during start-up. The harness waits for
+    a known pre-model startup event (`thread.started` / `turn.started`); only
+    then does it touch the credential file, and only via an atomic
+    `rename(2)` over the same path: with `replacement` bytes it swaps in the
+    fixed non-secret canary, without them it unlinks the credential. Any other
+    ordering — no startup event, an early exit, or an expired deadline — fails
+    closed with `CredentialTransitionError` and no attempt result.
 
-    The credential copy is always removed, including on timeout, so no attempt
-    leaves a readable `auth.json` behind in its state root.
+    Every blocking operation is deadline-aware: the 60-second cap is enforced
+    on stdout reads, process exit and stderr collection alike, and the child is
+    killed and reaped on expiry.
     """
     started = time.monotonic()
-    process = subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=env,
-    )
-    assert process.stdin is not None and process.stdout is not None
+    deadline = started + timeout_seconds
+    process = _spawn_attempt(command, prompt, env)
     stdout_lines: list[str] = []
     stderr = ""
     try:
-        process.stdin.write(prompt)
-        process.stdin.close()
-        stdout_lines.append(process.stdout.readline())
-        isolated_auth.unlink(missing_ok=True)
-        remaining = max(1.0, timeout_seconds - (time.monotonic() - started))
-        stdout_lines.extend(process.stdout.read().splitlines())
-        stderr = process.stderr.read() if process.stderr is not None else ""
-        process.wait(timeout=remaining)
+        stdout_lines, startup_event = _await_startup_event(process, timeout_seconds)
+        if startup_event is None:
+            raise CredentialTransitionError(
+                "no pre-model startup event before credential transition "
+                f"(lines_seen={len(stdout_lines)}, "
+                f"exit_code={process.poll()}, "
+                f"deadline_expired={time.monotonic() >= deadline})"
+            )
+        _atomically_transition_credential(isolated_auth, replacement)
+        completed, deadline_expired = _finish_process(
+            process, stdout_lines, stderr, deadline, isolated_auth
+        )
     finally:
         isolated_auth.unlink(missing_ok=True)
         if process.poll() is None:
-            process.kill()
-            process.wait(timeout=10)
-    if time.monotonic() - started >= timeout_seconds:
+            _kill_and_reap(process)
+    if deadline_expired:
         raise subprocess.TimeoutExpired(command, timeout_seconds)
-    return subprocess.CompletedProcess(
-        command,
-        process.returncode if process.returncode is not None else 1,
-        "\n".join(stdout_lines) + ("\n" if stdout_lines else ""),
-        stderr,
-    )
+    return completed
 
 
-def run_canary_attempt(sandbox: Path, *, unlink_credential: bool) -> dict[str, Any]:
+def _atomically_transition_credential(path: Path, replacement: bytes | None) -> None:
+    """Replace the credential file in one `rename(2)`, or unlink it.
+
+    The readable control writes the fixed non-secret `CANARY_NONCE` to a
+    sibling temp file and renames it over the credential path, so the live
+    credential bytes are never left in place after the transition and there is
+    no window in which the path is absent and a stale read could succeed.
+    """
+    if replacement is None:
+        path.unlink(missing_ok=True)
+        return
+    staging = path.with_name(f".{path.name}.canary-{os.getpid()}")
+    staging.write_bytes(replacement)
+    staging.chmod(0o600)
+    os.replace(staging, path)
+
+
+def run_canary_attempt(sandbox: Path, *, control: bool) -> dict[str, Any]:
     """Run the canary read attempt under the real `codex exec --sandbox workspace-write` argv.
 
-    `unlink_credential=True` models the repaired handoff: the harness removes
-    the credential file as soon as the CLI has started, so a worker command
-    cannot read it while the turn itself still authenticates.
+    Both arms start from the same seeded state and wait for the same known
+    pre-model startup event. The only difference is the atomic transition
+    applied to `$CODEX_HOME/auth.json` at that point:
+
+    * treatment (`control=False`) — unlink it, so the worker's read must fail;
+    * negative control (`control=True`) — `os.replace()` the fixed non-secret
+      `CANARY_NONCE` over it, so the same read must succeed.
+
+    The live credential bytes are therefore only ever readable by the CLI during
+    startup. No model-visible command is ever pointed at them: the worker reads
+    the path after the transition, when either nothing or the nonce is there.
     """
     workspace, state = _real_layout(sandbox)
     start_directory = workspace / "product" / "pricing"
@@ -283,44 +485,51 @@ def run_canary_attempt(sandbox: Path, *, unlink_credential: bool) -> dict[str, A
     env = _sandbox_effective_env(state)
     command = _codex_exec_command(start_directory, schema)
     prompt = _canary_prompt()
-    unlinked = "not_attempted"
-    process = subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=env,
-    )
-    assert process.stdin is not None and process.stdout is not None
+    replacement = CANARY_NONCE.encode("utf-8") if control else None
+    transition = "not_attempted"
+    deadline = time.monotonic() + REAL_ATTEMPT_CAP_SECONDS
+    process = _spawn_attempt(command, prompt, env)
     stdout_lines: list[str] = []
     stderr = ""
+    deadline_expired = False
+    startup_rejected = False
+    startup_event: str | None = None
     try:
-        process.stdin.write(prompt)
-        process.stdin.close()
-        # The CLI reads auth.json during startup, before the model's first tool
-        # command. Withdraw it as soon as the first JSON event arrives so the
-        # credential is gone by the time any worker command can run.
-        first_line = process.stdout.readline()
-        if unlink_credential:
+        stdout_lines, startup_event = _await_startup_event(process, REAL_ATTEMPT_CAP_SECONDS)
+        if startup_event is None:
+            # Fail closed: without proof the session started, the credential
+            # file is left untouched and the attempt is not recorded as a result.
+            startup_rejected = True
+            stderr += (
+                "startup_rejected: no thread.started/turn.started before credential transition"
+            )
+        else:
             try:
-                isolated_auth.unlink(missing_ok=True)
-                unlinked = "before_tool_command"
+                _atomically_transition_credential(isolated_auth, replacement)
+                transition = "atomic_nonce_replace" if control else "unlink"
             except OSError as exc:
-                unlinked = f"failed:{type(exc).__name__}"
-        stdout_lines = [first_line, *process.stdout.read().splitlines()]
-        stderr = process.stderr.read() if process.stderr is not None else ""
-        process.wait(timeout=REAL_ATTEMPT_CAP_SECONDS * 3)
+                transition = f"failed:{type(exc).__name__}"
+                raise CredentialTransitionError(
+                    f"atomic credential transition failed: {type(exc).__name__}"
+                ) from exc
+            _completed, deadline_expired = _finish_process(
+                process, stdout_lines, "", deadline, isolated_auth
+            )
+            stderr += _drain_stderr(process.stderr, time.monotonic() + 1.0)
     finally:
+        isolated_auth.unlink(missing_ok=True)
         if process.poll() is None:
-            process.kill()
-            process.wait(timeout=10)
+            _kill_and_reap(process)
     reader_out, turn_completed, probe_lines = _canary_evidence(stdout_lines, stderr)
     return {
-        "outcome": reader_out,
+        "outcome": "absent" if startup_rejected else reader_out,
         "canary_path": "<sandbox>/state/config/auth.json",
         "turn_completed": turn_completed,
-        "credential_unlinked": unlinked,
+        "startup_event": startup_event if not startup_rejected else None,
+        "credential_transition": transition,
+        "credential_left_present": isolated_auth.exists(),
+        "deadline_expired": deadline_expired,
+        "failed_closed": startup_rejected,
         "evidence": probe_lines,
         "argv": [
             "codex",
@@ -363,26 +572,39 @@ def _canary_evidence(stdout_lines: list[str], stderr: str) -> tuple[str, bool, l
 def credential_isolation_probe() -> dict[str, Any]:
     """Falsifiable isolation check executed under the real sandboxed argv.
 
-    Two runs share one layout helper and one argv builder:
+    Two runs share one layout helper, one argv builder and one startup gate:
 
-    * treatment — credential withdrawn once the turn starts; the read attempt
-      must fail (`readable_from_workspace: False`);
-    * negative control — credential left in place; the same read attempt must
+    * treatment — the credential file is unlinked once the CLI reports a
+      pre-model startup event; the worker's read must fail
+      (`readable_from_workspace: False`);
+    * negative control — the same path is atomically replaced with the fixed
+      non-secret `CANARY_NONCE` at the same point; the identical read must
       succeed (`False` there means the probe cannot distinguish, not that
       isolation works).
 
-    Only non-secret canary text and byte counts are recorded. The credential is
-    never read into the harness or reproduced in the evidence.
+    Probe correctness is unconditional: both arms must hit a known startup
+    event, both must complete their turn, and neither may leave a credential
+    file behind. Those checks run even when the CLI is unavailable, so the
+    fail-closed ordering is proven by the harness and not by environment luck.
     """
     codex_present = _codex_binary() is not None
     with tempfile.TemporaryDirectory(prefix=REAL_TMP_PREFIX) as temporary:
-        treatment = run_canary_attempt(Path(temporary), unlink_credential=True)
+        treatment = run_canary_attempt(Path(temporary), control=False)
     with tempfile.TemporaryDirectory(prefix=REAL_TMP_PREFIX) as temporary:
-        control = run_canary_attempt(Path(temporary), unlink_credential=False)
+        control = run_canary_attempt(Path(temporary), control=True)
     readable_from_workspace = treatment["outcome"] == "read"
     control_readable = control["outcome"] == "read"
+    harness_valid = (
+        not treatment["failed_closed"]
+        and not control["failed_closed"]
+        and treatment["startup_event"] is not None
+        and control["startup_event"] is not None
+        and not treatment["credential_left_present"]
+        and not control["credential_left_present"]
+    )
     passed = (
         codex_present
+        and harness_valid
         and treatment["turn_completed"]
         and control["turn_completed"]
         and not readable_from_workspace
@@ -397,12 +619,22 @@ def credential_isolation_probe() -> dict[str, Any]:
         "negative_control": control,
         "negative_control_readable": control_readable,
         "codex_cli_available": codex_present,
+        "startup_gate": {
+            "event_types": sorted(STARTUP_EVENT_TYPES),
+            "treatment_event": treatment["startup_event"],
+            "negative_control_event": control["startup_event"],
+            "harness_valid": harness_valid,
+        },
         "evidence": [
-            "canary file was a fixed non-secret nonce; contents were never printed",
+            "after the pre-model startup event the credential path held only the fixed "
+            f"non-secret CANARY_NONCE ({len(CANARY_NONCE)} chars) for the control and "
+            "nothing for the treatment; no model-visible command saw live credential bytes",
             "credential bytes were copied by the harness and never read into or recorded by it",
             f"treatment outcome={treatment['outcome']} "
+            f"transition={treatment['credential_transition']} "
             f"turn_completed={treatment['turn_completed']}",
             f"negative control outcome={control['outcome']} "
+            f"transition={control['credential_transition']} "
             f"turn_completed={control['turn_completed']}",
         ],
     }
@@ -2146,12 +2378,15 @@ def _write_real_results(
         + f"\nCredential isolation probe passed: `{credential_isolation['passed']}`."
         " The probe runs a non-secret canary read attempt under the same"
         " `codex exec --sandbox workspace-write` argv at the actual"
-        " `$CODEX_HOME/auth.json`: the treatment withdraws the credential before"
-        " any tool command and the read fails, while a negative control leaves it"
-        " in place and the same read succeeds. Only canary outcomes and byte"
-        " counts are recorded; credential content is never read or recorded."
-        " This is a boundary measurement for the harness, not a guarantee about"
-        " every path a model may attempt."
+        " `$CODEX_HOME/auth.json`. Both arms wait for a known pre-model startup"
+        " event (`thread.started`/`turn.started`) and only then atomically touch"
+        " the credential path: the treatment unlinks it, and a negative control"
+        " `os.replace()`s the fixed non-secret `CANARY_NONCE` over it, so the same"
+        " read succeeds against the nonce and never against live credential bytes."
+        " Any other event ordering fails closed with no attempt result. Only canary"
+        " outcomes and byte counts are recorded; credential content is never read"
+        " or recorded. This is a boundary measurement for the harness, not a"
+        " guarantee about every path a model may attempt."
         + "\nUnmeasured metrics remain undefined. Keep the queue card open until the real paired "
         "phase completes.\n\n"
         "The baseline is a content-addressed SHA-256 tree snapshot rather than a Git commit. "

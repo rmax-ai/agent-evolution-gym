@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -408,14 +409,11 @@ class AblationHarnessTests(unittest.TestCase):
 
         # Fault injection: an UNREPAIRED handoff leaves the credential in place for
         # the whole turn, which is exactly the state this round found on the
-        # reviewed head. The probe must report that as readable, otherwise it
-        # cannot distinguish isolation from a passing no-op.
-        original = runner_module.run_canary_attempt
-
-        def keep_credential(sandbox, *, unlink_credential):
-            return original(sandbox, unlink_credential=False)
-
-        with patch.object(runner_module, "run_canary_attempt", side_effect=keep_credential):
+        # reviewed head. Removing the transition (the fix) must make the probe
+        # report the credential as readable, otherwise it cannot distinguish
+        # isolation from a passing no-op. The transition is a no-op here, so the
+        # seeded live credential is never replaced or unlinked.
+        with patch.object(runner_module, "_atomically_transition_credential", lambda *a, **k: None):
             unrepaired = credential_isolation_probe()
         self.assertFalse(unrepaired["passed"])
         self.assertTrue(unrepaired["readable_from_workspace"])
@@ -460,6 +458,139 @@ class AblationHarnessTests(unittest.TestCase):
         self.assertNotIn("hard cap", sentence)
         self.assertNotIn("bounded one-attempt", sentence)
         self.assertIn("no bound on overshoot is guaranteed", sentence)
+
+    def test_canary_control_reads_fixed_nonce_never_live_credential(self):
+        # The readable control must serve the fixed non-secret CANARY_NONCE at
+        # $CODEX_HOME/auth.json — never the live credential bytes. Drive the
+        # transition directly against a temp file holding a live-looking secret
+        # and assert the path is atomically replaced with exactly the nonce.
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "auth.json"
+            secret = b'{"token": "live-credential-should-never-be-served"}'
+            path.write_bytes(secret)
+            runner_module._atomically_transition_credential(
+                path, runner_module.CANARY_NONCE.encode("utf-8")
+            )
+            self.assertEqual(path.read_bytes(), runner_module.CANARY_NONCE.encode("utf-8"))
+            self.assertNotIn(secret, path.read_bytes())
+            # No staging debris left beside the file after an atomic replace.
+            self.assertEqual(sorted(p.name for p in Path(temporary).iterdir()), ["auth.json"])
+
+        # The treatment unlinks: the path must be absent afterwards.
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "auth.json"
+            path.write_bytes(secret)
+            runner_module._atomically_transition_credential(path, None)
+            self.assertFalse(path.exists())
+
+    def test_failed_closed_when_no_startup_event_arrives(self):
+        # A child that emits an unrelated first line and then exits (no
+        # thread.started / turn.started) must fail closed: no credential
+        # transition, no attempt result. This is the pre-model-event gate that
+        # the reviewed head was missing.
+        class _FakeStream:
+            def __init__(self, payload: bytes):
+                self._fd, writer = os.pipe()
+                os.write(writer, payload)
+                os.close(writer)
+
+            def fileno(self):
+                return self._fd
+
+        class _FakeProcess:
+            def __init__(self):
+                self.stdout = _FakeStream(b'{"type": "noise", "not": "a-startup-event"}\n')
+                self.stderr = None
+                self.args = ["codex", "exec"]
+                self.returncode = 0
+                self.pid = 999999
+                self.killed = False
+
+            def poll(self):
+                return self.returncode
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+            def kill(self):
+                self.killed = True
+                self.returncode = -9
+
+        fake = _FakeProcess()
+        with tempfile.TemporaryDirectory() as temporary:
+            isolated_auth = Path(temporary) / "auth.json"
+            isolated_auth.write_bytes(b"live")
+            with (
+                patch.object(runner_module, "_spawn_attempt", return_value=fake),
+                self.assertRaises(runner_module.CredentialTransitionError),
+            ):
+                runner_module._run_isolated_attempt(
+                    ["codex", "exec"],
+                    "prompt",
+                    {},
+                    isolated_auth,
+                    timeout_seconds=2,
+                )
+            # No transition ran: the credential file is untouched by the gate,
+            # and the finally-block cleanup still removed it.
+            self.assertFalse(isolated_auth.exists())
+
+    def test_silent_child_without_eof_hits_deadline_and_kills(self):
+        # Finding 2 regression: a silent child that never writes a first line
+        # and never sends EOF must NOT block forever. The 60-second attempt cap
+        # is compressed to a short budget here; the read must return at the
+        # deadline and the child must be killed and reaped.
+        class _SilentStream:
+            def __init__(self):
+                self._fd, writer = os.pipe()  # write end kept open: no EOF ever
+                self._writer = writer
+
+            def fileno(self):
+                return self._fd
+
+        class _SilentProcess:
+            def __init__(self):
+                self.stdout = _SilentStream()
+                self.stderr = None
+                self.args = ["codex", "exec"]
+                self.returncode = None
+                self.pid = 999998
+                self.killed = False
+                self.reaped = False
+
+            def poll(self):
+                return self.returncode
+
+            def wait(self, timeout=None):
+                self.reaped = True
+                self.returncode = -9
+                return self.returncode
+
+            def kill(self):
+                self.killed = True
+
+        fake = _SilentProcess()
+        with tempfile.TemporaryDirectory() as temporary:
+            isolated_auth = Path(temporary) / "auth.json"
+            isolated_auth.write_bytes(b"live")
+            deadline_seconds = 1
+            with patch.object(runner_module, "_spawn_attempt", return_value=fake):
+                started = time.monotonic()
+                with self.assertRaises(runner_module.CredentialTransitionError):
+                    runner_module._run_isolated_attempt(
+                        ["codex", "exec"],
+                        "prompt",
+                        {},
+                        isolated_auth,
+                        timeout_seconds=deadline_seconds,
+                    )
+                elapsed = time.monotonic() - started
+            # Bounded by the deadline (plus a generous margin), never unbounded.
+            self.assertLess(elapsed, deadline_seconds + 2.0)
+            # Kill + cleanup on the no-first-line/no-EOF path.
+            self.assertTrue(fake.reaped or fake.killed, "child must be reaped or killed")
+            self.assertFalse(isolated_auth.exists(), "credential must be cleaned up")
+            os.close(fake.stdout._writer)
 
 
 if __name__ == "__main__":
