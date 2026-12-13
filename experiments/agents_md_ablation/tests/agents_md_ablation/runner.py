@@ -1717,6 +1717,11 @@ def run_real_phase() -> int:
             env["XDG_CACHE_HOME"] = str(cache)
             env["XDG_DATA_HOME"] = str(scratch / "data")
             env["CODEX_DISABLE_PROJECT_DOCS"] = "0"
+            source_auth = Path.home() / ".codex" / "auth.json"
+            if source_auth.is_file():
+                isolated_auth = config / "auth.json"
+                shutil.copyfile(source_auth, isolated_auth)
+                isolated_auth.chmod(0o600)
             env["PATH"] = str(REPOSITORY / ".venv" / "bin") + os.pathsep + env.get("PATH", "")
             for key in tuple(env):
                 if key.endswith("_API_KEY") or key in {
@@ -1736,10 +1741,10 @@ def run_real_phase() -> int:
                 REAL_MODEL,
                 "--config",
                 f"model_reasoning_effort={REAL_EFFORT}",
-                "--config",
-                "model_max_output_tokens=2000",
                 "--sandbox",
                 "workspace-write",
+                "--config",
+                'approval_policy="never"',
                 "--cd",
                 str(start_directory),
                 "-",
