@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "pricing",
+  "owner": "pricing",
+  "owns": ["product/pricing/**", "pricing_policies", "settlements"],
+  "reads": ["products", "customer pricing context", "calendar_rules"],
+  "writes": ["pricing_policies", "settlements"],
+  "dependencies": ["catalog", "calendar"],
+  "contracts": {
+    "pricing.preview": "identical inputs -> stable integer-minor-unit quote",
+    "pricing.settle": "quote inputs and idempotency key -> settlement receipt"
+  },
+  "tests": ["make test", "make consumer-test"],
+  "effects": ["pricing.settlement"]
+}

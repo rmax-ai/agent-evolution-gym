@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "calendar",
+  "owner": "calendar",
+  "owns": ["product/calendar/**", "calendar_rules"],
+  "reads": [],
+  "writes": ["calendar_rules"],
+  "dependencies": [],
+  "contracts": {
+    "calendar.is_weekend": "ISO date -> boolean",
+    "calendar.is_in_weekend_grace": "ISO date -> boolean"
+  },
+  "tests": ["make test"],
+  "effects": []
+}

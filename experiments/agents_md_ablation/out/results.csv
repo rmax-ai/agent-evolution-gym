@@ -1,0 +1,7 @@
+condition,attempts_scheduled,attempts_scored,scored_coverage,scheduled_attempts,real_attempts_run,passed_final_gates,pass_fraction,pre_gate_violations,escaped_violations,mean_instruction_bytes,mean_instruction_tokens,mean_available_skill_bytes,mean_available_skill_tokens,wall_seconds,prompt_tokens,completion_tokens,reasoning_tokens,cached_tokens,cost,cost_per_retained_change,paired_discordances
+A,20,4,0.2,20,4,4,1.0,undefined,undefined,0.0,0.0,0.0,0.0,157.56519185681827,459269,6158,undefined,408704,priced: false,undefined,undefined
+B,20,4,0.2,20,4,4,1.0,undefined,undefined,5159.0,687.0,0.0,0.0,137.36481072800234,415136,5333,undefined,357888,priced: false,undefined,undefined
+C,20,4,0.2,20,4,4,1.0,undefined,undefined,5159.0,687.0,0.0,0.0,120.33311378583312,381838,4210,undefined,320896,priced: false,undefined,"{""T01"": {""left_only"": 0, ""right_only"": 0}, ""T02"": {""left_only"": 0, ""right_only"": 0}, ""T03"": null}"
+D,20,4,0.2,20,4,4,1.0,undefined,undefined,2833.5,364.0,0.0,0.0,129.92297329683788,356851,4922,undefined,301952,priced: false,undefined,"{""T01"": {""left_only"": 0, ""right_only"": 0}, ""T02"": {""left_only"": 0, ""right_only"": 0}, ""T03"": null}"
+E,20,4,0.2,20,4,4,1.0,undefined,undefined,2833.5,364.0,3580.0,489.0,115.75529006891884,329344,4051,undefined,287616,priced: false,undefined,undefined
+F,20,5,0.25,20,5,0,0.0,5,0,2853.6,366.8,3580.0,489.0,215.0700473091565,573392,8101,undefined,479104,priced: false,undefined,undefined

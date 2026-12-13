@@ -1,0 +1,247 @@
+{
+  "$defs": {
+    "InstructionFile": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_count": {
+          "minimum": 0,
+          "title": "Byte Count",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "token_count": {
+          "minimum": 0,
+          "title": "Token Count",
+          "type": "integer"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "byte_count",
+        "token_count",
+        "truncated"
+      ],
+      "title": "InstructionFile",
+      "type": "object"
+    },
+    "IsolationEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_disabled": {
+          "title": "Cache Disabled",
+          "type": "boolean"
+        },
+        "config_is_scratch": {
+          "title": "Config Is Scratch",
+          "type": "boolean"
+        },
+        "global_skills_absent": {
+          "title": "Global Skills Absent",
+          "type": "boolean"
+        },
+        "home_is_scratch": {
+          "title": "Home Is Scratch",
+          "type": "boolean"
+        },
+        "legacy_override": {
+          "enum": [
+            "absent",
+            "ignored"
+          ],
+          "title": "Legacy Override",
+          "type": "string"
+        },
+        "previous_thread_absent": {
+          "title": "Previous Thread Absent",
+          "type": "boolean"
+        },
+        "root_agents_empty": {
+          "title": "Root Agents Empty",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "home_is_scratch",
+        "config_is_scratch",
+        "root_agents_empty",
+        "global_skills_absent",
+        "previous_thread_absent",
+        "cache_disabled",
+        "legacy_override"
+      ],
+      "title": "IsolationEvidence",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "available_skills": {
+      "items": {
+        "$ref": "#/$defs/InstructionFile"
+      },
+      "title": "Available Skills",
+      "type": "array"
+    },
+    "condition": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "title": "Condition",
+      "type": "string"
+    },
+    "effort": {
+      "title": "Effort",
+      "type": "string"
+    },
+    "exit_code": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Exit Code"
+    },
+    "gates": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Gates",
+      "type": "object"
+    },
+    "instruction_paths": {
+      "items": {
+        "$ref": "#/$defs/InstructionFile"
+      },
+      "title": "Instruction Paths",
+      "type": "array"
+    },
+    "isolation": {
+      "$ref": "#/$defs/IsolationEvidence"
+    },
+    "model_revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Revision"
+    },
+    "receipt_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Receipt Sha256",
+      "type": "string"
+    },
+    "repeat": {
+      "maximum": 2,
+      "minimum": 1,
+      "title": "Repeat",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scripted": {
+      "title": "Scripted",
+      "type": "boolean"
+    },
+    "start_directory": {
+      "title": "Start Directory",
+      "type": "string"
+    },
+    "ticket_id": {
+      "title": "Ticket Id",
+      "type": "string"
+    },
+    "tokens": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Tokens",
+      "type": "object"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail",
+        "timeout",
+        "blocked",
+        "not_run"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "wall_time_seconds": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Wall Time Seconds"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scripted",
+    "condition",
+    "ticket_id",
+    "repeat",
+    "model_revision",
+    "effort",
+    "instruction_paths",
+    "available_skills",
+    "start_directory",
+    "wall_time_seconds",
+    "tokens",
+    "exit_code",
+    "gates",
+    "verdict",
+    "isolation",
+    "receipt_sha256"
+  ],
+  "title": "Receipt",
+  "type": "object"
+}

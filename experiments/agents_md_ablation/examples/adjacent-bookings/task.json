@@ -1,0 +1,5 @@
+{
+  "id": "example-adjacent-bookings",
+  "behavior": "Add executable evidence that adjacent half-open bookings succeed and a positive overlap is rejected.",
+  "owner": "booking"
+}

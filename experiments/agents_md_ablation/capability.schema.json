@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "contracts": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Contracts",
+      "type": "object"
+    },
+    "dependencies": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "effects": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Effects",
+      "type": "array"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "owner": {
+      "minLength": 1,
+      "title": "Owner",
+      "type": "string"
+    },
+    "owns": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Owns",
+      "type": "array"
+    },
+    "reads": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reads",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "tests": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Tests",
+      "type": "array"
+    },
+    "writes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Writes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "owner",
+    "owns",
+    "reads",
+    "writes",
+    "dependencies",
+    "contracts",
+    "tests",
+    "effects"
+  ],
+  "title": "CapabilityManifest",
+  "type": "object"
+}

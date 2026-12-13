@@ -1,0 +1,1 @@
+{"candidate_source_path":"product/quotes/consumer.py","expected_failure":"architecture.consumer_pricing_copy","mutant":"copied_fee_policy","ticket_id":"T08"}

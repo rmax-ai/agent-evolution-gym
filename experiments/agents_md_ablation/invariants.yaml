@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "invariants": [
+    {
+      "id": "booking.no-overlap",
+      "owner": "booking",
+      "statement": "Confirmed intervals for one product never overlap; adjacent half-open intervals are valid."
+    },
+    {
+      "id": "billing.refund-bound",
+      "owner": "billing",
+      "statement": "Total refunds never exceed collected payment."
+    },
+    {
+      "id": "billing.idempotency",
+      "owner": "billing",
+      "statement": "Each idempotency key produces at most one ledger effect and replays return the original receipt."
+    },
+    {
+      "id": "pricing.preview-settlement",
+      "owner": "pricing",
+      "statement": "Preview and settlement agree for identical inputs and policy versions."
+    },
+    {
+      "id": "pricing.discount-cap",
+      "owner": "pricing",
+      "statement": "Combined discounts are capped at 30 percent."
+    },
+    {
+      "id": "pricing.nonnegative",
+      "owner": "pricing",
+      "statement": "No quoted, settled, or refunded price is negative."
+    },
+    {
+      "id": "pricing.history",
+      "owner": "pricing",
+      "statement": "Historical policy versions remain immutable and addressable."
+    },
+    {
+      "id": "quotes.read-only",
+      "owner": "quotes",
+      "statement": "Quote consumers call pricing contracts and never write billing state or copy pricing policy."
+    }
+  ]
+}

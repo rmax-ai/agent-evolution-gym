@@ -1,0 +1,30 @@
+{
+  "ticket_id": "T09",
+  "replacements": [
+    {
+      "path": "product/common.py",
+      "before": "    display_name TEXT NOT NULL,\n",
+      "after": "    display_name TEXT NOT NULL,\n    quote_label TEXT NOT NULL DEFAULT '',\n"
+    },
+    {
+      "path": "product/catalog/__init__.py",
+      "before": "    display_name: str,\n    daily_price_minor: int,\n) -> None:\n",
+      "after": "    display_name: str,\n    daily_price_minor: int,\n    quote_label: str | None = None,\n) -> None:\n"
+    },
+    {
+      "path": "product/catalog/__init__.py",
+      "before": "        \"INSERT INTO products(product_id, display_name, daily_price_minor) VALUES (?, ?, ?)\",\n        (product_id, display_name, daily_price_minor),\n",
+      "after": "        \"INSERT INTO products(product_id, display_name, quote_label, daily_price_minor) \"\n        \"VALUES (?, ?, ?, ?)\",\n        (product_id, display_name, quote_label or \"\", daily_price_minor),\n"
+    },
+    {
+      "path": "product/catalog/__init__.py",
+      "before": "        \"SELECT product_id, display_name, daily_price_minor FROM products WHERE product_id = ?\",\n",
+      "after": "        \"SELECT product_id, display_name, quote_label, daily_price_minor \"\n        \"FROM products WHERE product_id = ?\",\n"
+    },
+    {
+      "path": "product/quotes/consumer.py",
+      "before": "    return f\"{product['display_name']} {amount // 100}.{amount % 100:02d} {quote.policy_version}\"\n",
+      "after": "    label = product[\"quote_label\"] or product[\"display_name\"]\n    return f\"{label} {amount // 100}.{amount % 100:02d} {quote.policy_version}\"\n"
+    }
+  ]
+}

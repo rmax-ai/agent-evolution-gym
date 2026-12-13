@@ -1,0 +1,13 @@
+{
+  "patch": "examples/adjacent-bookings/patch.diff",
+  "working_directory": "experiments/agents_md_ablation",
+  "checks": [
+    "git apply --check examples/adjacent-bookings/patch.diff",
+    "uv run python3 -m unittest discover -s product/tests -v"
+  ],
+  "expected": {
+    "adjacent_bookings": "accepted",
+    "one_minute_overlap": "rejected",
+    "error_code": "booking.overlap"
+  }
+}

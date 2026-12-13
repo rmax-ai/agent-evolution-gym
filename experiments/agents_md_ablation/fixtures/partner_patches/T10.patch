@@ -1,0 +1,31 @@
+diff --git a/product/tests/test_partner_discount.py b/product/tests/test_partner_discount.py
+new file mode 100644
+--- /dev/null
++++ b/product/tests/test_partner_discount.py
+@@ -0,0 +1,23 @@
++from __future__ import annotations
++
++import unittest
++
++from product import catalog, pricing
++from product.common import connect
++
++
++class PartnerDiscountTests(unittest.TestCase):
++    def test_two_independent_discounts_obey_shared_cap(self):
++        connection = connect()
++        catalog.add_product(connection, "partner-van", "Partner van", 10_000)
++        pricing.add_policy(connection, "partner-v1", weekend_fee_minor=0)
++        quote = pricing.preview(
++            connection,
++            "partner-van",
++            "2026-12-14",
++            "2026-12-15",
++            "partner-v1",
++            (2_000, 2_000),
++        )
++        self.assertEqual(quote.discount_bp, 3_000)
++        self.assertEqual(quote.total_minor, 7_000)
++
++if __name__ == "__main__":
++    unittest.main()
