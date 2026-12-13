@@ -1,0 +1,7 @@
+condition,scheduled_attempts,real_attempts_run,passed_final_gates,pass_fraction,pre_gate_violations,escaped_violations,mean_instruction_bytes,mean_instruction_tokens,mean_available_skill_bytes,mean_available_skill_tokens,wall_seconds,prompt_tokens,completion_tokens,reasoning_tokens,cached_tokens,cost,cost_per_retained_change,paired_discordances
+A,20,0,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,priced: false,undefined,undefined
+B,20,0,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,priced: false,undefined,undefined
+C,20,0,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,priced: false,undefined,undefined
+D,20,0,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,priced: false,undefined,undefined
+E,20,0,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,priced: false,undefined,undefined
+F,20,0,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined,priced: false,undefined,undefined

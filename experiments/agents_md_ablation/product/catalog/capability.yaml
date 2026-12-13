@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "catalog",
+  "owner": "catalog",
+  "owns": ["product/catalog/**", "products"],
+  "reads": [],
+  "writes": ["products"],
+  "dependencies": [],
+  "contracts": {
+    "catalog.get_product": "product_id -> product_id, display_name, daily_price_minor"
+  },
+  "tests": ["make test"],
+  "effects": []
+}

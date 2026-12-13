@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "booking",
+  "owner": "booking",
+  "owns": ["product/booking/**", "bookings"],
+  "reads": ["products", "pricing_policies"],
+  "writes": ["bookings"],
+  "dependencies": ["catalog", "pricing"],
+  "contracts": {
+    "booking.create": "interval -> confirmed booking or stable overlap error"
+  },
+  "tests": ["make test"],
+  "effects": ["booking.confirmed"]
+}

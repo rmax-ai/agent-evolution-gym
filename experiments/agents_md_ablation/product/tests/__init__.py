@@ -1,0 +1,1 @@
+"""Synthetic rental product tests."""

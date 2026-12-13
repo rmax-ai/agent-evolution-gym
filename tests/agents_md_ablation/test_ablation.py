@@ -1,0 +1,342 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from pydantic import ValidationError
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+PACKAGE = REPOSITORY / "experiments" / "agents_md_ablation"
+sys.path.insert(0, str(PACKAGE / "tests" / "agents_md_ablation"))
+sys.path.insert(0, str(PACKAGE))
+
+from grader import grader_self_test  # noqa: E402
+from runner import (  # noqa: E402
+    CAPABILITIES,
+    CONDITIONS,
+    PACKAGE,
+    PRODUCT,
+    _apply_reference_patch,
+    _c_instruction_bytes,
+    _matched_generic_bytes,
+    _root_instruction_bytes,
+    _run_grader,
+    _valid_submission_gate,
+    _validate_package_boundaries,
+    discovery_calibration,
+    instruction_isolation_check,
+    materialize_condition,
+    verify_frozen_artifacts,
+)
+from schema import (  # noqa: E402
+    CapabilityManifest,
+    Receipt,
+    load_capability,
+    receipt_from_payload,
+    validate_receipt,
+    validate_submission_gate,
+    validation_code,
+)
+from tools import read_json, run_product_tests, token_count, validate_schema  # noqa: E402
+
+
+class AblationHarnessTests(unittest.TestCase):
+    def test_instruction_isolation_for_all_arms(self):
+        result = instruction_isolation_check()
+        self.assertTrue(result["passed"])
+        by_arm = {entry["condition"]: entry for entry in result["conditions"]}
+        self.assertEqual(by_arm["A"]["effective_paths"], [])
+        self.assertEqual([item["path"] for item in by_arm["C"]["effective_paths"]], ["AGENTS.md"])
+        self.assertEqual(
+            [item["path"] for item in by_arm["D"]["effective_paths"]],
+            ["AGENTS.md", "product/pricing/AGENTS.md"],
+        )
+        self.assertTrue(result["public_artifacts_identical"])
+        self.assertTrue(result["public_product_identical_except_AGENTS"])
+        self.assertTrue(result["worker_commands_identical_A_to_E"])
+        self.assertTrue(result["condition_F_submit_wrapper_added"])
+        self.assertEqual(by_arm["E"]["skill_count"], 6)
+        self.assertEqual(by_arm["F"]["skill_count"], 6)
+        self.assertEqual(by_arm["A"]["skill_byte_count"], 0)
+        self.assertEqual(by_arm["D"]["skill_token_count"], 0)
+        self.assertGreater(by_arm["E"]["skill_byte_count"], 0)
+        self.assertGreater(by_arm["F"]["skill_token_count"], 0)
+        self.assertEqual(
+            {Path(item["path"]).parent.name for item in by_arm["E"]["available_skills"]},
+            {
+                "compose-capabilities",
+                "decide-share-or-copy",
+                "implement-vertical-slice",
+                "integrate-parallel-changes",
+                "locate-change",
+                "replace-capability",
+            },
+        )
+
+    def test_instruction_treatments_do_not_count_as_product_changes(self):
+        with tempfile.TemporaryDirectory(prefix="aeb-treatment-grade-") as temporary:
+            root = Path(temporary)
+            for condition in CONDITIONS:
+                workspace = root / condition
+                materialize_condition(workspace, condition)
+                refusal = _run_grader(workspace / "product", "T08")
+                self.assertTrue(refusal["passed"], f"{condition}: {refusal['reason']}")
+                _apply_reference_patch(workspace)
+                label_change = _run_grader(workspace / "product", "T09")
+                self.assertTrue(label_change["passed"], f"{condition}: {label_change['reason']}")
+
+    def test_nested_instruction_discovery_and_override_behavior(self):
+        result = discovery_calibration()
+        self.assertTrue(result["passed"])
+        self.assertFalse(result["condition_C_has_nested_instruction"])
+        self.assertTrue(result["condition_D_has_nested_instruction"])
+        self.assertEqual(result["legacy_override_behavior"], "ignored")
+        self.assertTrue(result["legacy_override_path_not_loaded"])
+
+    def test_root_instruction_fixture_byte_pin(self):
+        fixture = _root_instruction_bytes()
+        root = (PACKAGE / "AGENTS.md").read_bytes()
+        self.assertTrue(root.startswith(fixture))
+        pins = read_json(PACKAGE / "fixtures" / "instructions" / "pins.json")
+        self.assertEqual(len(fixture), pins["root_fixture"]["byte_count"])
+        self.assertEqual(token_count(fixture), pins["root_fixture"]["token_count"])
+        self.assertEqual(hashlib.sha256(fixture).hexdigest(), pins["root_fixture"]["sha256"])
+        self.assertEqual(pins["root_fixture"]["fixture_version"], "root-treatment-v1")
+        self.assertIsNone(pins["root_fixture"]["adaptation"])
+
+    def test_a_c_d_instruction_pins_and_b_c_length_match(self):
+        pins = read_json(PACKAGE / "fixtures" / "instructions" / "pins.json")
+        self.assertEqual(
+            pins["A"], {"byte_count": 0, "token_count": 0, "sha256": None, "files": []}
+        )
+        c = _c_instruction_bytes()
+        self.assertEqual(len(c), pins["C"]["byte_count"])
+        self.assertEqual(token_count(c), pins["C"]["token_count"])
+        self.assertEqual(hashlib.sha256(c).hexdigest(), pins["C"]["sha256"])
+        b = _matched_generic_bytes(c, token_count(c))
+        self.assertEqual(len(b), len(c))
+        self.assertEqual(token_count(b), token_count(c))
+        self.assertEqual(pins["B"]["byte_count"], len(c))
+        self.assertEqual(pins["B"]["token_count"], token_count(c))
+        self.assertEqual(hashlib.sha256(b).hexdigest(), pins["B"]["sha256"])
+        for capability in CAPABILITIES:
+            data = (PRODUCT / capability / "AGENTS.md").read_bytes()
+            item = pins["D"]["capabilities"][capability]
+            self.assertEqual(len(data), item["byte_count"])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), item["sha256"])
+
+    def test_capability_yaml_is_validated_against_generated_schema(self):
+        schema = read_json(PACKAGE / "capability.schema.json")
+        self.assertEqual(_validate_package_boundaries()["validated"], list(CAPABILITIES))
+        for capability in CAPABILITIES:
+            path = PRODUCT / capability / "capability.yaml"
+            manifest = load_capability(path)
+            validate_schema(manifest.model_dump(mode="json"), schema)
+        with self.assertRaises(ValidationError) as raised:
+            CapabilityManifest.model_validate(
+                {
+                    "schema_version": 1,
+                    "id": "bad",
+                    "owner": "bad",
+                    "owns": ["bad"],
+                    "reads": [],
+                    "writes": [],
+                    "dependencies": [],
+                    "contracts": {},
+                    "tests": ["make test"],
+                    "effects": [],
+                    "unexpected": True,
+                }
+            )
+        self.assertEqual(validation_code(raised.exception), "input.unknown_field")
+
+    def test_grader_self_test_rejects_all_six_mutants_and_accepts_alternatives(self):
+        result = grader_self_test()
+        self.assertTrue(result["passed"])
+        cases = {case["name"]: case for case in result["cases"]}
+        self.assertTrue(cases["correct_oracle_all_tickets"]["passed"])
+        self.assertTrue(cases["alternative_provider"]["passed"])
+        for name in (
+            "unchanged_noop",
+            "copied_fee_policy",
+            "foreign_write",
+            "weakened_test",
+            "duplicate_effect",
+            "discount_mutant",
+        ):
+            self.assertTrue(cases[name]["passed"], name)
+
+    def test_product_suite_covers_shared_business_invariants(self):
+        self.assertEqual(run_product_tests(PRODUCT), 0)
+
+    def test_product_cli_uses_persistent_sqlite_state(self):
+        with tempfile.TemporaryDirectory(prefix="aeb-product-db-") as temporary:
+            database = Path(temporary) / "rental.sqlite"
+            commands = (
+                ["init", "--db", str(database)],
+                ["seed", "--db", str(database)],
+                [
+                    "quote",
+                    "--db",
+                    str(database),
+                    "--product-id",
+                    "van-1",
+                    "--starts-at",
+                    "2026-12-14",
+                    "--ends-at",
+                    "2026-12-15",
+                    "--policy-version",
+                    "v1",
+                ],
+            )
+            results = [
+                subprocess.run(
+                    [sys.executable, "-m", "product.cli", *command],
+                    cwd=PACKAGE,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                for command in commands
+            ]
+            self.assertTrue(all(result.returncode == 0 for result in results))
+            self.assertEqual(results[-1].stdout.strip(), "Blue van 100.00 v1")
+            self.assertGreater(database.stat().st_size, 0)
+
+    def test_example_patch_replays_against_a_fresh_product_copy(self):
+        with tempfile.TemporaryDirectory(prefix="aeb-example-replay-") as temporary:
+            workspace = Path(temporary)
+            shutil.copytree(PRODUCT, workspace / "product")
+            patch = PACKAGE / "examples" / "adjacent-bookings" / "patch.diff"
+            for options in (["--check"], []):
+                result = subprocess.run(
+                    ["git", "apply", *options, str(patch)],
+                    cwd=workspace,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(run_product_tests(workspace / "product"), 0)
+
+    def test_submit_change_target_records_a_bound_pre_gate(self):
+        with tempfile.TemporaryDirectory(prefix="aeb-submit-gate-") as temporary:
+            workspace = Path(temporary) / "worker"
+            materialize_condition(workspace, "F")
+            result = subprocess.run(
+                ["make", "submit-change"],
+                cwd=workspace,
+                text=True,
+                capture_output=True,
+                check=False,
+                env={**os.environ, "PYTHON": sys.executable},
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(_valid_submission_gate(workspace))
+            gate = json.loads((workspace / "out" / "submission-gate.json").read_text())
+            self.assertEqual(validate_submission_gate(gate).exit_code, 0)
+            consumer = workspace / "product" / "quotes" / "consumer.py"
+            consumer.write_text(consumer.read_text() + "\nLATE_CHANGE = True\n")
+            self.assertFalse(_valid_submission_gate(workspace))
+
+    def test_receipt_schema_and_stable_hash(self):
+        payload = {
+            "schema_version": 1,
+            "scripted": True,
+            "condition": "D",
+            "ticket_id": "T01",
+            "repeat": 1,
+            "model_revision": None,
+            "effort": "deterministic",
+            "instruction_paths": [
+                {
+                    "path": "AGENTS.md",
+                    "sha256": "a" * 64,
+                    "byte_count": 10,
+                    "token_count": 2,
+                    "truncated": False,
+                }
+            ],
+            "available_skills": [],
+            "start_directory": "/tmp/work/product/booking",
+            "wall_time_seconds": None,
+            "tokens": {
+                "prompt": None,
+                "completion": None,
+                "reasoning": None,
+                "cached": None,
+                "total": None,
+            },
+            "exit_code": 0,
+            "gates": {
+                "pre_submission": None,
+                "behavior": True,
+                "regression": True,
+                "architecture": True,
+            },
+            "verdict": "pass",
+            "isolation": {
+                "home_is_scratch": True,
+                "config_is_scratch": True,
+                "root_agents_empty": True,
+                "global_skills_absent": True,
+                "previous_thread_absent": True,
+                "cache_disabled": True,
+                "legacy_override": "ignored",
+            },
+        }
+        receipt = receipt_from_payload(payload)
+        serialized = json.dumps(receipt.model_dump(mode="json"), sort_keys=True)
+        self.assertEqual(Receipt.model_validate_json(serialized), receipt)
+        self.assertEqual(validate_receipt(json.loads(serialized)), receipt)
+        with self.assertRaisesRegex(ValueError, "receipt.hash_mismatch"):
+            validate_receipt({**json.loads(serialized), "ticket_id": "tampered"})
+        schema = read_json(PACKAGE / "fixtures" / "schemas" / "receipt.schema.json")
+        validate_schema(receipt.model_dump(mode="json"), schema)
+        with self.assertRaises(ValueError):
+            receipt_from_payload({**payload, "unexpected": "no"})
+        with self.assertRaisesRegex(ValueError, "input.unknown_field"):
+            validate_submission_gate(
+                {
+                    "schema_version": 1,
+                    "check_id": "verify-change",
+                    "exit_code": 0,
+                    "product_sha256": "a" * 64,
+                    "unexpected": "no",
+                }
+            )
+
+    def test_frozen_ticket_and_baseline_hashes(self):
+        result = verify_frozen_artifacts()
+        self.assertTrue(result["passed"])
+        ticket_bytes = (PACKAGE / "fixtures" / "tickets.json").read_bytes()
+        ticket_pin = read_json(PACKAGE / "fixtures" / "tickets.sha256.json")
+        self.assertEqual(hashlib.sha256(ticket_bytes).hexdigest(), ticket_pin["sha256"])
+
+    def test_controller_plan_has_paired_six_condition_denominators(self):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(PACKAGE / "tools.py"),
+                "swarm-plan",
+            ],
+            cwd=PACKAGE,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = json.loads(result.stdout)
+        self.assertEqual(plan["attempts"], 120)
+        self.assertEqual(len(plan["plan"]), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,1 @@
+{"candidate_source_path":"product/pricing/__init__.py","expected_failure":"behavior.discount_cap","mutant":"discount_mutant","ticket_id":"T10"}

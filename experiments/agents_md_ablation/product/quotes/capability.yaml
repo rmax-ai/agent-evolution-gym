@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "quotes",
+  "owner": "quotes",
+  "owns": ["product/quotes/**"],
+  "reads": ["products", "pricing_policies"],
+  "writes": [],
+  "dependencies": ["catalog", "pricing"],
+  "contracts": {
+    "quotes.display": "pricing inputs -> formatted quote"
+  },
+  "tests": ["make consumer-test"],
+  "effects": []
+}

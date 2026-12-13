@@ -1,0 +1,1 @@
+{"gates":{"architecture":true,"behavior":false,"regression":true},"passed":false,"reason":"behavior.discount_cap","ticket_id":"T10"}

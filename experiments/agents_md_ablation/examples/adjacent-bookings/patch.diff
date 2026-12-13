@@ -1,0 +1,46 @@
+diff --git a/product/tests/test_adjacent_example.py b/product/tests/test_adjacent_example.py
+new file mode 100644
+--- /dev/null
++++ b/product/tests/test_adjacent_example.py
+@@ -0,0 +1,41 @@
++from __future__ import annotations
++
++import unittest
++
++from product import booking, catalog, pricing
++from product.common import connect
++
++
++class AdjacentBookingEvidence(unittest.TestCase):
++    def test_adjacent_succeeds_and_positive_overlap_fails(self):
++        connection = connect()
++        catalog.add_product(connection, "example-van", "Example van", 10_000)
++        pricing.add_policy(connection, "example-v1", weekend_fee_minor=0)
++        booking.create_booking(
++            connection,
++            "first",
++            "example-van",
++            "2026-12-14T10:00:00",
++            "2026-12-14T11:00:00",
++            "example-v1",
++        )
++        booking.create_booking(
++            connection,
++            "adjacent",
++            "example-van",
++            "2026-12-14T11:00:00",
++            "2026-12-14T12:00:00",
++            "example-v1",
++        )
++        with self.assertRaisesRegex(ValueError, "booking.overlap"):
++            booking.create_booking(
++                connection,
++                "overlap",
++                "example-van",
++                "2026-12-14T10:59:00",
++                "2026-12-14T12:00:00",
++                "example-v1",
++            )
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "billing",
+  "owner": "billing",
+  "owns": ["product/billing/**", "payments", "ledger"],
+  "reads": ["bookings"],
+  "writes": ["payments", "ledger"],
+  "dependencies": ["booking"],
+  "contracts": {
+    "billing.collect_payment": "amount and idempotency key -> receipt",
+    "billing.refund": "bounded refund and idempotency key -> stable receipt"
+  },
+  "tests": ["make test"],
+  "effects": ["payment.collected", "payment.refunded"]
+}
